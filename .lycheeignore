@@ -1,0 +1,6 @@
+# Read by lychee from the repository root. One regular expression per line.
+# SourceForge answers automated requests with 403 Forbidden (a bot check that a browser passes).
+^https://gull\.sourceforge\.net/
+^https://sourceforge\.net/projects/gull/
+# OSDN is not reachable from the GitHub runners.
+^https://osdn\.net/projects/sfnet_gull/
