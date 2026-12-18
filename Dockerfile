@@ -37,7 +37,6 @@ RUN ksh build-ext-lib.ksh \
  && ksh build.ksh -target all \
  && test -x bin/seagull
 
-
 # The runtime stage uses a newer, supported base than the builder: the binaries built on 18.04 run on 24.04
 # (see docs/adr/0004-ubuntu-24-04-runtime-image.md).
 FROM ubuntu:24.04
