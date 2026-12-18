@@ -1,0 +1,15 @@
+services:
+  seagull:
+    image: seagull:local
+    build: .
+    stdin_open: true
+    tty: true
+    environment:
+      # TCP-to-SCTP bridges, off while empty. Format and meaning: README, section "Diameter over SCTP".
+      SEAGULL_SCTP_BRIDGE_IN: ${SEAGULL_SCTP_BRIDGE_IN:-}
+      SEAGULL_SCTP_BRIDGE_OUT: ${SEAGULL_SCTP_BRIDGE_OUT:-}
+    volumes:
+      # Scenarios, dictionaries, and configs of your own. Reference them from the run directory as ../custom/<file>.
+      - ./custom:/opt/seagull/diameter-env/custom
+      # Seagull logs and statistics CSV files.
+      - ./logs:/opt/seagull/diameter-env/logs
