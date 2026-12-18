@@ -1,14 +1,21 @@
 # Use Ubuntu 24.04 for the runtime image
 
 ## Status
+
 Proposed
+
 #### Date
 
 #### Owner
+
 kagw95
+
 #### Participants and approvers
+
 kagw95
+
 #### Related ADRs
+
 Refines [0002](0002-ubuntu-18-04-base-image.md): the builder stays on Ubuntu 18.04, the runtime stage moves.
 [0001](0001-run-seagull-from-patched-fork-in-docker.md)
 

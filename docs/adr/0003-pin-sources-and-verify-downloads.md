@@ -1,14 +1,21 @@
 # Pin sources and verify downloads
 
 ## Status
+
 Proposed
+
 #### Date
 
 #### Owner
+
 kagw95
+
 #### Participants and approvers
+
 kagw95
+
 #### Related ADRs
+
 [0001](0001-run-seagull-from-patched-fork-in-docker.md), [0002](0002-ubuntu-18-04-base-image.md)
 
 ## Context
@@ -40,7 +47,7 @@ download it from `https://www.openssl.org/source/old/1.0.2/`.
   `.sha256` file that openssl.org publishes next to the archive. sctp.de publishes no checksums, so those two values
   record what we downloaded.
 - Keeping OpenSSL 1.0.2e is the only combination the fork's authors tested. We did not try a newer OpenSSL, and a
-  patched code base from 2013 may not compile against it. An upgrade would be a separate change with its own test.
+  patched codebase from 2013 may not compile against it. An upgrade would be a separate change with its own test.
 - The `old/1.0.2/` path is the permanent location of the archive. The path in the fork's Dockerfile also worked when we
   checked.
 

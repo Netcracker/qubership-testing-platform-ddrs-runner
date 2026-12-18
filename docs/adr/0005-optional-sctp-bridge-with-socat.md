@@ -1,14 +1,21 @@
 # Provide Diameter over SCTP through an optional socat bridge
 
 ## Status
+
 Proposed
+
 #### Date
 
 #### Owner
+
 kagw95
+
 #### Participants and approvers
+
 kagw95
+
 #### Related ADRs
+
 Extends [0003](0003-pin-sources-and-verify-downloads.md), which leaves the SCTP transport of Seagull unusable in the
 image.
 [0001](0001-run-seagull-from-patched-fork-in-docker.md)

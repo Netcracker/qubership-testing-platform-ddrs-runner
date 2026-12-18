@@ -7,5 +7,7 @@ ignored:
   # DL3059: the archive download and the Seagull build stay in separate RUN instructions so that a code
   # change does not repeat the downloads.
   - DL3059
+  # DL3066: the same stage creates the "seagull" user with UID 1000, so the name resolves inside the image.
+  - DL3066
   # DL4006: the only pipe is "printf ... | sha256sum -c -", whose exit status is that of sha256sum.
   - DL4006

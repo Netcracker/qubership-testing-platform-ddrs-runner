@@ -1,14 +1,21 @@
 # Run Seagull from a patched fork in Docker
 
 ## Status
+
 Proposed
+
 #### Date
 
 #### Owner
+
 kagw95
+
 #### Participants and approvers
+
 kagw95
+
 #### Related ADRs
+
 [0002](0002-ubuntu-18-04-base-image.md), [0003](0003-pin-sources-and-verify-downloads.md)
 
 ## Context

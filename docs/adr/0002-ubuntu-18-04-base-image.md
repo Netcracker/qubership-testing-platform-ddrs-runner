@@ -1,21 +1,28 @@
 # Use Ubuntu 18.04 as the base image
 
 ## Status
+
 Proposed
+
 #### Date
 
 #### Owner
+
 kagw95
+
 #### Participants and approvers
+
 kagw95
+
 #### Related ADRs
+
 [0001](0001-run-seagull-from-patched-fork-in-docker.md); [0004](0004-ubuntu-24-04-runtime-image.md) moves the
 runtime stage to Ubuntu 24.04 and leaves this decision in force for the builder stage
 
 ## Context
 
 The codeghar/Seagull fork builds on a small set of old distributions. Its repository has a Dockerfile for each of
-three: `centos-7`, `ubuntu-16.04`, and `ubuntu-18.04`. The README also lists openSUSE 13.2 and Ubuntu 14.04 as tested.
+three: `centos-7`, `ubuntu-16.04`, and `ubuntu-18.04`. The readme also lists openSUSE 13.2 and Ubuntu 14.04 as tested.
 
 The base image has to be one the build is known to work on, because Seagull's sources are not maintained and newer
 compilers are untested.

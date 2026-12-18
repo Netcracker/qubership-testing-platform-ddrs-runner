@@ -22,17 +22,13 @@ kagw95
 
 Seagull reads AVP and command definitions from a dictionary in its own XML format. A project that we test keeps its
 Diameter dictionaries in another format, in a folder of AVP dictionaries and command dictionaries with XSD schemas. The
-project generates and uses them. Seagull cannot read them: every file fails with a syntax error
-(see [the format comparison](../../dictionary/investigation/format-comparison.md)).
+project generates and uses them. Seagull cannot read them: every file fails with a syntax error.
 
 The dictionaries that ship with Seagull cover less than a charging test needs, and some of their definitions are wrong.
 In `base_ro.xml`, three AVPs have code 456 and `Used-Service-Unit` has the code that RFC 4006 gives to
-`Requested-Service-Unit`; a name has a trailing space (see
-[the comparison](../../dictionary/investigation/comparison-with-seagull-dictionaries.md)). The project dictionaries are
+`Requested-Service-Unit`; a name has a trailing space. The project dictionaries are
 not reliable either: they contain AVP names defined twice with different identities, one code with two names, and four
-files that do not meet their own schema (see
-[the conversion findings](../../dictionary/investigation/conversion-findings.md) and
-[the XSD validation](../../dictionary/investigation/xsd-validation.md)).
+files that do not meet their own schema.
 
 Options:
 
