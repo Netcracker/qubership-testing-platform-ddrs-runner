@@ -62,7 +62,6 @@ jobs:
       packages: write
       contents: read
     outputs:
-      metadata: "${{ steps.metadata.outputs.result }}"
       tags: "${{ steps.prepare_tags.outputs.new_tag }}"
     runs-on: ubuntu-latest
     strategy:

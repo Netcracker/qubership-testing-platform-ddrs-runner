@@ -1,10 +1,10 @@
 {
-  "components": [
-    {
-      "name": "seagull",
-      "file": "./Dockerfile",
-      "context": "."
-    }
-  ],
-  "platforms": "linux/amd64"
+	"components": [
+		{
+			"name": "seagull",
+			"file": "./Dockerfile",
+			"context": "."
+		}
+	],
+	"platforms": "linux/amd64"
 }
