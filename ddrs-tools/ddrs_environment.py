@@ -52,9 +52,11 @@ def render(text, environ):
 def load(path):
     path = Path(path)
     if not path.is_file():
-        raise ValueError("Rendered environment configuration is missing; add "
-                         "environment-configuration/environment-configuration-template.json "
-                         "to the test repository")
+        raise ValueError(
+            "Rendered environment configuration is missing; add "
+            "environment-configuration/environment-configuration-template.json "
+            "to the test repository"
+        )
     text = path.read_text(encoding="utf-8-sig")
     unresolved = sorted(set(UNRESOLVED.findall(text)))
     if unresolved:
@@ -62,8 +64,9 @@ def load(path):
     try:
         document = json.loads(text)
     except ValueError as error:
-        raise ValueError("Rendered environment configuration is not valid JSON; check values "
-                         "containing quotes or backslashes") from error
+        raise ValueError(
+            "Rendered environment configuration is not valid JSON; check values containing quotes or backslashes"
+        ) from error
     if not isinstance(document, dict) or not isinstance(document.get("systems"), list):
         raise ValueError("Environment configuration must contain a systems array")
     return document
@@ -88,17 +91,22 @@ def secrets(document):
 
 
 def connection(document, system_name, connection_type):
-    systems = [item[system_name] for item in document["systems"]
-               if isinstance(item, dict) and system_name in item]
+    systems = [item[system_name] for item in document["systems"] if isinstance(item, dict) and system_name in item]
     if len(systems) == 0:
-        raise ValueError(f"No environment system found in environment-configuration file, please add system with name: {system_name}")
+        raise ValueError(
+            f"No environment system found in environment-configuration file, please add system with name: {system_name}"
+        )
     if len(systems) > 1 or not isinstance(systems[0], dict):
-        raise ValueError(f"Found several environment systems for {system_name}. Please specify only one system in environment-configuration file.")
+        raise ValueError(
+            f"Found several environment systems for {system_name}. "
+            "Please specify only one system in environment-configuration file."
+        )
     connections = systems[0].get("connections")
     if not isinstance(connections, list):
-        raise ValueError(f"Missing connections in environment-configuration file, please add connections for {system_name}")
-    matches = [item[connection_type] for item in connections
-               if isinstance(item, dict) and connection_type in item]
+        raise ValueError(
+            f"Missing connections in environment-configuration file, please add connections for {system_name}"
+        )
+    matches = [item[connection_type] for item in connections if isinstance(item, dict) and connection_type in item]
     if len(matches) != 1 or not isinstance(matches[0], dict):
         raise ValueError(f"Expected exactly one {system_name}.{connection_type} connection")
     return matches[0]

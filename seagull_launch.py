@@ -41,7 +41,7 @@ def launch(command):
     try:
         environment = dict(os.environ)
         environment["LD_LIBRARY_PATH"] = "/opt/seagull/lib:/opt/seagull/bin"
-        child = subprocess.Popen(command, stdin=child_fd, env=environment)
+        child = subprocess.Popen(command, stdin=child_fd, env=environment)  # pylint: disable=consider-using-with
         result = child.wait()
         return 128 + interrupted if interrupted else (result if result >= 0 else 128 - result)
     finally:

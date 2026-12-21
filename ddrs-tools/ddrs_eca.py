@@ -29,13 +29,12 @@ import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from datetime import UTC, datetime, timedelta
 
 ECA_PATH = "/eca-webservices/services/ECAEventPort"
 MAX_ROWS = 1024
-SESSION_ATTRIBUTE_INDEX = 67   # conventional slot of the Session-Id when the exact match fails
-BUCKET_ATTRIBUTE_INDEX = 40    # allowance name; "NULL" or empty means no bucket
+SESSION_ATTRIBUTE_INDEX = 67  # conventional slot of the Session-Id when the exact match fails
+BUCKET_ATTRIBUTE_INDEX = 40  # allowance name; "NULL" or empty means no bucket
 NS = {
     "soapenv": "http://schemas.xmlsoap.org/soap/envelope/",
     "w": "urn:Convergys-Interface-ECA-Event-WSDL",
@@ -51,7 +50,7 @@ class EcaError(RuntimeError):
 @dataclass
 class EcaResult:
     ok: bool
-    events: List[dict] = field(default_factory=list)
+    events: list[dict] = field(default_factory=list)
     fault: str = ""
     body: str = ""
     window: tuple = ("", "")
@@ -70,17 +69,17 @@ def day_window(day, now, offset_hours):
     The start is clamped to now (the server refuses a future start); the end is one minute
     before the next local midnight.
     """
-    midnight = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc) - timedelta(hours=offset_hours)
+    midnight = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=UTC) - timedelta(hours=offset_hours)
     end = midnight + timedelta(hours=24) - timedelta(minutes=1)
-    start = now if midnight > now else midnight
+    start = min(midnight, now)
     return eca_iso(start, offset_hours), eca_iso(end, offset_hours)
 
 
 def envelope(account, from_dtm, to_dtm, max_rows):
     if not (account.isdigit() and 0 < max_rows <= MAX_ROWS):
         raise ValueError("ECA account must be digits and maxRows must be 1..1024")
-    return f'''<?xml version="1.0" encoding="UTF-8"?>
-<soapenv:Envelope xmlns:soapenv="{NS['soapenv']}" xmlns:urn="{NS['w']}" xmlns:urn1="{NS['e']}" xmlns:urn4="{NS['a']}">
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="{NS["soapenv"]}" xmlns:urn="{NS["w"]}" xmlns:urn1="{NS["e"]}" xmlns:urn4="{NS["a"]}">
   <soapenv:Header/>
   <soapenv:Body>
     <urn:queryEventsSuper_2>
@@ -91,7 +90,7 @@ def envelope(account, from_dtm, to_dtm, max_rows):
       <urn1:unbilledEventsOnlyBoo>false</urn1:unbilledEventsOnlyBoo>
     </urn:queryEventsSuper_2>
   </soapenv:Body>
-</soapenv:Envelope>'''
+</soapenv:Envelope>"""
 
 
 def decode_entities(text):
@@ -130,13 +129,15 @@ def split_events(body):
 
 
 def parse_event(block):
-    attributes = [decode_entities(m.group(1)).strip()
-                  for m in re.finditer(r"<[A-Za-z0-9]+:eventAttributes>([\s\S]*?)</[A-Za-z0-9]+:eventAttributes>", block)]
+    attributes = [
+        decode_entities(m.group(1)).strip()
+        for m in re.finditer(r"<[A-Za-z0-9]+:eventAttributes>([\s\S]*?)</[A-Za-z0-9]+:eventAttributes>", block)
+    ]
     return {
         "accountNum": tag(block, "accountNum"),
         "eventSeq": tag(block, "eventSeq"),
         "eventDtm": tag(block, "eventDtm"),
-        "eventCostMny": tag(block, "eventCostMny"),              # AR: charged after discounts
+        "eventCostMny": tag(block, "eventCostMny"),  # AR: charged after discounts
         "preDiscountedCostMny": tag(block, "preDiscountedCostMny"),  # ER side: before discounts
         "attributes": attributes,
     }
@@ -179,11 +180,13 @@ class EcaClient:
         self.timeout = timeout
 
     def _post(self, xml):
-        token = base64.b64encode(f"{self.username}:{self.password}".encode("utf-8")).decode("ascii")
+        token = base64.b64encode(f"{self.username}:{self.password}".encode()).decode("ascii")
         request = urllib.request.Request(
-            self.url, data=xml.encode("utf-8"), method="POST",
-            headers={"Content-Type": "text/xml; charset=utf-8", "SOAPAction": '""',
-                     "Authorization": f"Basic {token}"})
+            self.url,
+            data=xml.encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "text/xml; charset=utf-8", "SOAPAction": '""', "Authorization": f"Basic {token}"},
+        )
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 return response.status, response.read().decode("utf-8", "replace")
@@ -194,7 +197,7 @@ class EcaClient:
 
     def query_day(self, account, day, now=None, max_rows=MAX_ROWS):
         """Costed events of one account for one day ("YYYY-MM-DD" in the ECA zone)."""
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         from_dtm, to_dtm = day_window(day, now, self.offset_hours)
         try:
             status, body = self._post(envelope(account, from_dtm, to_dtm, min(max_rows, MAX_ROWS)))

@@ -23,23 +23,49 @@ The input file is never changed.
 All schema problems are collected and reported together (see SchemaError), so one run shows
 every missing column instead of one per attempt.
 """
+
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import openpyxl
 from openpyxl.styles import PatternFill
 
-REQUIRED_HEADERS = ("TC ID", "CALLING NUMBER", "ACCOUNT NUMBER", "USAGE TYPE", "EVENT COST ER", "B", "IMSI",
-                    "RG", "DURATION")
+REQUIRED_HEADERS = (
+    "TC ID",
+    "CALLING NUMBER",
+    "ACCOUNT NUMBER",
+    "USAGE TYPE",
+    "EVENT COST ER",
+    "B",
+    "IMSI",
+    "RG",
+    "DURATION",
+)
 OPTIONAL_HEADERS = ("ID", "EVENT TYPE", "DIRECTION", "A")
 # Written by the run. Input files may omit them; the missing ones are appended to the result.
-OUTPUT_HEADERS = ("STATUS", "ERROR DESC", "SESSION ID", "BUCKET", "EVENT COST AR",
-                  "EVENT COST AR (ND)", "TC STATUS")
+OUTPUT_HEADERS = ("STATUS", "ERROR DESC", "SESSION ID", "BUCKET", "EVENT COST AR", "EVENT COST AR (ND)", "TC STATUS")
 # Every known column, in the order of the schema template (xlsx-template writes this row).
 HEADERS = (
-    "ID", "TC ID", "CALLING NUMBER", "IMSI", "ACCOUNT NUMBER", "USAGE TYPE", "EVENT TYPE",
-    "DIRECTION", "RG", "A", "B", "DURATION", "STATUS", "ERROR DESC", "SESSION ID", "BUCKET",
-    "EVENT COST ER", "EVENT COST AR", "EVENT COST AR (ND)", "TC STATUS",
+    "ID",
+    "TC ID",
+    "CALLING NUMBER",
+    "IMSI",
+    "ACCOUNT NUMBER",
+    "USAGE TYPE",
+    "EVENT TYPE",
+    "DIRECTION",
+    "RG",
+    "A",
+    "B",
+    "DURATION",
+    "STATUS",
+    "ERROR DESC",
+    "SESSION ID",
+    "BUCKET",
+    "EVENT COST ER",
+    "EVENT COST AR",
+    "EVENT COST AR (ND)",
+    "TC STATUS",
 )
 FILLS = {
     "PASSED": "FFC6EFCE",  # green
@@ -58,17 +84,17 @@ class SchemaError(ValueError):
 
 @dataclass
 class Row:
-    number: int                       # 1-based sheet row, as Excel shows it
-    values: dict                      # canonical header -> text ("" when empty or the column is absent)
+    number: int  # 1-based sheet row, as Excel shows it
+    values: dict  # canonical header -> text ("" when empty or the column is absent)
     extras: dict = field(default_factory=dict)  # unknown header -> raw cell value
 
 
 @dataclass
 class Workbook:
     path: Path
-    headers: dict                     # canonical header present in the file -> column index (0-based)
-    extra_headers: list               # unknown headers, in column order
-    rows: list                        # non-empty data rows only
+    headers: dict  # canonical header present in the file -> column index (0-based)
+    extra_headers: list  # unknown headers, in column order
+    rows: list  # non-empty data rows only
 
 
 def cell_text(value):
@@ -103,8 +129,10 @@ def read(path):
     extra = [(index, name) for index, name in enumerate(raw) if name and name not in HEADERS]
     rows = []
     for number, values in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
-        texts = {name: cell_text(values[indexes[name]]) if name in indexes and indexes[name] < len(values) else ""
-                 for name in HEADERS}
+        texts = {
+            name: cell_text(values[indexes[name]]) if name in indexes and indexes[name] < len(values) else ""
+            for name in HEADERS
+        }
         extras = {name: values[index] for index, name in extra if index < len(values)}
         if not any(texts.values()) and not any(v not in (None, "") for v in extras.values()):
             continue
@@ -115,13 +143,14 @@ def read(path):
 @dataclass
 class Outcome:
     """Values written to the output columns of one row."""
-    status: str = ""            # Usage Created | Failed | Broken
-    error: str = ""             # ERROR DESC
+
+    status: str = ""  # Usage Created | Failed | Broken
+    error: str = ""  # ERROR DESC
     session_id: str = ""
     bucket: str = ""
     cost_ar: str = ""
     cost_ar_nd: str = ""
-    tc_status: str = ""         # PASSED | FAILED | BROKEN
+    tc_status: str = ""  # PASSED | FAILED | BROKEN
 
 
 def write_result(source, target, outcomes):
@@ -147,9 +176,13 @@ def write_result(source, target, outcomes):
             next_column += 1
     for number, outcome in outcomes.items():
         values = {
-            "STATUS": outcome.status, "ERROR DESC": outcome.error, "SESSION ID": outcome.session_id,
-            "BUCKET": outcome.bucket, "EVENT COST AR": outcome.cost_ar,
-            "EVENT COST AR (ND)": outcome.cost_ar_nd, "TC STATUS": outcome.tc_status,
+            "STATUS": outcome.status,
+            "ERROR DESC": outcome.error,
+            "SESSION ID": outcome.session_id,
+            "BUCKET": outcome.bucket,
+            "EVENT COST AR": outcome.cost_ar,
+            "EVENT COST AR (ND)": outcome.cost_ar_nd,
+            "TC STATUS": outcome.tc_status,
         }
         for name in OUTPUT_HEADERS:
             cell = sheet.cell(row=number, column=columns[name])

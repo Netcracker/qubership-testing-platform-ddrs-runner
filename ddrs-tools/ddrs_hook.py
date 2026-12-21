@@ -89,8 +89,12 @@ def main(argv=None):
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args(argv)
     try:
-        context = Context(args.folder, ddrs_environment.load(args.environment),
-                          parameters_path=args.parameters, search_dirs=args.search_dirs)
+        context = Context(
+            args.folder,
+            ddrs_environment.load(args.environment),
+            parameters_path=args.parameters,
+            search_dirs=args.search_dirs,
+        )
         build = getattr(_load_hook(args.params), "build", None)
         if not callable(build):
             raise ValueError("params.py must define build(ctx)")
@@ -100,9 +104,11 @@ def main(argv=None):
         for key, value in parameters.items():
             if not isinstance(key, str) or not PARAMETER_NAME.fullmatch(key) or type(value) not in (str, int):
                 raise ValueError(f"build(ctx) returned an invalid parameter: {key!r}")
-        args.output.write_text(json.dumps({"parameters": parameters, "attachments": context.attachments}),
-                               encoding="utf-8")
-    except Exception as error:  # The engine reports the last line as the broken message.
+        args.output.write_text(
+            json.dumps({"parameters": parameters, "attachments": context.attachments}), encoding="utf-8"
+        )
+    # The engine reports the last line as the broken message.
+    except Exception as error:  # pylint: disable=broad-exception-caught
         print(f"{type(error).__name__}: {error}", file=sys.stderr)
         return 2
     return 0

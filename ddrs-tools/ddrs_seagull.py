@@ -84,8 +84,10 @@ def diagnose_binary(value=None, source="default"):
     """Human-readable explanation of why resolve_binary(value) found nothing (one line per fact)."""
     raw = value or ""
     name = raw.strip() or "seagull"
-    lines = [f"value ({source}): {raw!r}" if raw else "value: not set, looking for 'seagull' on PATH",
-             f"platform: os.name={os.name}, python {sys.version.split()[0]}"]
+    lines = [
+        f"value ({source}): {raw!r}" if raw else "value: not set, looking for 'seagull' on PATH",
+        f"platform: os.name={os.name}, python {sys.version.split()[0]}",
+    ]
     if raw != raw.strip() or raw.strip()[:1] in "'\"" or raw.strip()[-1:] in "'\"":
         lines.append("  hint: the value has surrounding spaces or quotes; they are part of the path")
     if os.name == "nt":
@@ -94,21 +96,29 @@ def diagnose_binary(value=None, source="default"):
             lines.append(f"cygwin path converted to: {converted}")
             name = converted
     elif re.match(r"^[A-Za-z]:[\\/]", name):
-        lines.append("  hint: this is a Windows path but Python runs on a non-Windows system "
-                     "(WSL/Linux?); run ddrs.pyz with Windows Python, or pass a /mnt/c/... path to a Linux Seagull")
+        lines.append(
+            "  hint: this is a Windows path but Python runs on a non-Windows system "
+            "(WSL/Linux?); run ddrs.pyz with Windows Python, or pass a /mnt/c/... path to a Linux Seagull"
+        )
     if not (os.path.dirname(name) or os.path.isabs(name)):
         lines.append(f"'{name}' is a bare command name: searched on PATH, not found")
         path = os.environ.get("PATH", "")
-        lines.append(f"PATH has {len([p for p in path.split(os.pathsep) if p])} entries; "
-                     "pass --seagull FULL_PATH or set SEAGULL_BINARY")
+        lines.append(
+            f"PATH has {len([p for p in path.split(os.pathsep) if p])} entries; "
+            "pass --seagull FULL_PATH or set SEAGULL_BINARY"
+        )
         return lines
-    tried = [name] + ([name + ext for ext in _extensions()] if os.name == "nt" and not os.path.splitext(name)[1] else [])
+    tried = [name] + (
+        [name + ext for ext in _extensions()] if os.name == "nt" and not os.path.splitext(name)[1] else []
+    )
     lines.append("tried: " + ", ".join(tried))
     path = Path(name)
     if path.is_dir():
         found = sorted(p.name for p in path.iterdir() if "seagull" in p.name.lower())
-        lines.append("  the path is a folder, not an executable; point to the file inside it"
-                     + (f" (found: {', '.join(found)})" if found else ""))
+        lines.append(
+            "  the path is a folder, not an executable; point to the file inside it"
+            + (f" (found: {', '.join(found)})" if found else "")
+        )
         return lines
     # first existing ancestor shows where the path breaks (typo in a folder or file name)
     existing = path
@@ -116,8 +126,9 @@ def diagnose_binary(value=None, source="default"):
         existing = existing.parent
     if existing == path:
         return lines
-    lines.append(f"path breaks here: '{existing}' exists, but '{path.relative_to(existing).parts[0]}' "
-                 "does not inside it")
+    lines.append(
+        f"path breaks here: '{existing}' exists, but '{path.relative_to(existing).parts[0]}' does not inside it"
+    )
     try:
         entries = sorted(existing.iterdir(), key=lambda p: p.name.lower())
     except OSError as error:
@@ -127,9 +138,13 @@ def diagnose_binary(value=None, source="default"):
     near = [p for p in entries if wanted[:4] in p.name.lower() or p.name.lower()[:4] in wanted]
     shown = near or entries
     label = "similar names" if near else "contents"
-    lines.append(f"  {label} in '{existing}': " + ", ".join(
-        p.name + ("\\" if p.is_dir() and os.name == "nt" else "/" if p.is_dir() else "") for p in shown[:20])
-        + (" ..." if len(shown) > 20 else ""))
+    lines.append(
+        f"  {label} in '{existing}': "
+        + ", ".join(
+            p.name + ("\\" if p.is_dir() and os.name == "nt" else "/" if p.is_dir() else "") for p in shown[:20]
+        )
+        + (" ..." if len(shown) > 20 else "")
+    )
     return lines
 
 
@@ -159,6 +174,7 @@ def has_console_stdin():
     if os.name != "nt":
         return False
     import ctypes
+
     kernel32 = ctypes.windll.kernel32
     kernel32.GetStdHandle.restype = ctypes.c_void_p
     kernel32.GetConsoleMode.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
@@ -182,15 +198,22 @@ def _windows_launch(command, cwd, console_log, mode):
     """Seagull in its own console (hidden or visible). The output is redirected by cmd inside that console,
     so Seagull's stdin is the console and not a pipe inherited from the parent."""
     flags = subprocess.CREATE_NEW_CONSOLE if mode == "window" else subprocess.CREATE_NO_WINDOW
-    line = f'cmd.exe /d /s /c ""{command[0]}"' + "".join(
-        " " + subprocess.list2cmdline([arg]) for arg in command[1:]) + f' > "{console_log}" 2>&1"'
+    line = (
+        f'cmd.exe /d /s /c ""{command[0]}"'
+        + "".join(" " + subprocess.list2cmdline([arg]) for arg in command[1:])
+        + f' > "{console_log}" 2>&1"'
+    )
     return subprocess.Popen(line, cwd=cwd, creationflags=flags)
 
 
 def _kill(process):
     if os.name == "nt":  # the tree: cmd.exe is only the wrapper of seagull.exe
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
     process.kill()
 
 
@@ -208,8 +231,10 @@ def launch(command, cwd, console_log, timeout):
         output = None
     else:
         options = {} if os.name == "nt" else {"stdin": subprocess.DEVNULL}
-        output = console_log.open("wb")
-        process = subprocess.Popen(command, cwd=cwd, stdout=output, stderr=subprocess.STDOUT, **options)
+        output = console_log.open("wb")  # pylint: disable=consider-using-with
+        process = subprocess.Popen(  # pylint: disable=consider-using-with
+            command, cwd=cwd, stdout=output, stderr=subprocess.STDOUT, **options
+        )
     try:
         try:
             return process.wait(timeout=timeout)

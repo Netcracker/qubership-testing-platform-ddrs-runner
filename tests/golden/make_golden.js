@@ -21,6 +21,8 @@
 //
 // Usage: node tests/golden/make_golden.js        (cwd does not matter)
 
+/* global require, __dirname, process, console */
+
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

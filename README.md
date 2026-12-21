@@ -25,25 +25,25 @@ Image and chart version: `2.0.0` (`app-chart`). The runner code version is `VERS
 
 ## Deploy parameters
 
-| Parameter                 | Type    | Mandatory          | Default                                   | Description |
-|---------------------------|---------|--------------------|-------------------------------------------|-------------|
-| `ATP_TESTS_GIT_REPO_URL`  | string  | **yes**            | `""`                                      | Git URL of the test repository. The runner clones it at `ATP_TESTS_GIT_REPO_BRANCH`. |
-| `ATP_TESTS_GIT_REPO_BRANCH` | string | no               | `main`                                    | Git branch to check out. |
-| `ATP_TESTS_GIT_TOKEN`     | string  | for private repos  | `""`                                      | Access token for private Git repositories. Not passed to the engine or the hook. |
-| `TEST_PARAMS`             | JSON    | **yes**            | `{}`                                      | What to run, for example `'{"execution_list":[{"type":"scope","name":"lte-smoke"}]}'`. See [Selecting scenarios](#selecting-scenarios-test_params). An empty value or `{}` fails the run. |
-| `ENVIRONMENT_NAME`        | string  | no                 | `undefined`                               | Environment metadata for Allure. |
-| `ATP_RUN_TIMEOUT_SECONDS` | integer | no                 | `420` in the container, `1800` for `ddrs.pyz` | Total budget for all scenarios and bulk rows. No upper limit; must be a positive integer. The chart default is `420`. |
-| `SEAGULL_TIMEOUT_SECONDS` | integer | no                 | `120`                                     | Limit for one Seagull process, max `600`. |
-| `SEAGULL_BINARY`          | string  | no                 | `seagull` from `PATH`                     | Seagull binary for bulk runs. `ddrs.pyz` also accepts `--seagull`. |
-| `DDRS_PROFILE`            | string  | no                 | `ddrs-profile.json` from the `shared-ddrs` chain | Repo-relative bulk profile. |
-| `DDRS_EVENT_TIME`         | string  | no                 | current UTC                               | ISO 8601 time of the first bulk row, with an explicit offset (`...+03:00` or `...Z`). |
-| `DDRS_CONFIG`             | string  | no                 | scenario's `config.xml.tpl`, then `shared-ddrs/` | Repo-relative config template for every template run. |
-| `DDRS_DICTIONARY`         | string  | no                 | scenario's `dictionary.xml`, then `shared-ddrs/` | Repo-relative dictionary for every template run. |
-| `DDRS_PARAMS`             | string  | no                 | scenario's `params.py`, then `shared-ddrs/` | Repo-relative hook for every template run. |
-| `DDRS_PARAMETERS`         | string  | no                 | scenario's `parameters.json`, then `shared-ddrs/` | Repo-relative defaults for every template run. |
-| `ORIGIN_HOST`, `ORIGIN_REALM`, `ORIGIN_IP` | string | no | generated / route to peer          | Diameter client identity for template runs. |
-| `CASSANDRA_*`, `DB_*`     | string  | no                 | per scenario                              | Forwarded only to the hook process. |
-| `DEBUG_DDRS_MODE`         | boolean | no                 | `false`                                   | `true` keeps the attachments of passed cases too. See [Verdicts and Allure](#verdicts-and-allure). |
+| Parameter | Type | Mandatory | Default | Description |
+| --- | --- | --- | --- | --- |
+| `ATP_TESTS_GIT_REPO_URL` | string | **yes** | `""` | Git URL of the test repository. The runner clones it at `ATP_TESTS_GIT_REPO_BRANCH`. |
+| `ATP_TESTS_GIT_REPO_BRANCH` | string | no | `main` | Git branch to check out. |
+| `ATP_TESTS_GIT_TOKEN` | string | for private repos | `""` | Access token for private Git repositories. Not passed to the engine or the hook. |
+| `TEST_PARAMS` | JSON | **yes** | `{}` | What to run, for example `'{"execution_list":[{"type":"scope","name":"lte-smoke"}]}'`. See [Selecting scenarios](#selecting-scenarios-test_params). An empty value or `{}` fails the run. |
+| `ENVIRONMENT_NAME` | string | no | `undefined` | Environment metadata for Allure. |
+| `ATP_RUN_TIMEOUT_SECONDS` | integer | no | `420` in the container, `1800` for `ddrs.pyz` | Total budget for all scenarios and bulk rows. No upper limit; must be a positive integer. The chart default is `420`. |
+| `SEAGULL_TIMEOUT_SECONDS` | integer | no | `120` | Limit for one Seagull process, max `600`. |
+| `SEAGULL_BINARY` | string | no | `seagull` from `PATH` | Seagull binary for bulk runs. `ddrs.pyz` also accepts `--seagull`. |
+| `DDRS_PROFILE` | string | no | `ddrs-profile.json` from the `shared-ddrs` chain | Repo-relative bulk profile. |
+| `DDRS_EVENT_TIME` | string | no | current UTC | ISO 8601 time of the first bulk row, with an explicit offset (`...+03:00` or `...Z`). |
+| `DDRS_CONFIG` | string | no | scenario's `config.xml.tpl`, then `shared-ddrs/` | Repo-relative config template for every template run. |
+| `DDRS_DICTIONARY` | string | no | scenario's `dictionary.xml`, then `shared-ddrs/` | Repo-relative dictionary for every template run. |
+| `DDRS_PARAMS` | string | no | scenario's `params.py`, then `shared-ddrs/` | Repo-relative hook for every template run. |
+| `DDRS_PARAMETERS` | string | no | scenario's `parameters.json`, then `shared-ddrs/` | Repo-relative defaults for every template run. |
+| `ORIGIN_HOST`, `ORIGIN_REALM`, `ORIGIN_IP` | string | no | generated / route to peer | Diameter client identity for template runs. |
+| `CASSANDRA_*`, `DB_*` | string | no | per scenario | Forwarded only to the hook process. |
+| `DEBUG_DDRS_MODE` | boolean | no | `false` | `true` keeps the attachments of passed cases too. See [Verdicts and Allure](#verdicts-and-allure). |
 
 Git credentials, storage credentials and the rendered environment variable are not passed to the engine or the hook.
 
@@ -52,7 +52,7 @@ Git credentials, storage credentials and the rendered environment variable are n
 The runner clones `ATP_TESTS_GIT_REPO_URL` at `ATP_TESTS_GIT_REPO_BRANCH`. That repository must provide:
 
 | Path | Purpose |
-|---|---|
+| --- | --- |
 | `environment-configuration/environment-configuration-template.json` | EnvGene document with `${VAR}` placeholders, rendered by the shared script into `$TMP_DIR/environment-configuration.json` |
 | `<folder>/scenario.xml.tpl` | One scenario. A folder with this file is a scope. Any `<folder>/<name>.xml.tpl` is a test. Folders may be nested, for example `scenarios/smoke/lte-forward` |
 | `<folder>/config.xml.tpl`, `<folder>/dictionary.xml` | Required. `config` is a template with `@@TOKEN@@` placeholders. Looked up through the shared chain below |
@@ -69,10 +69,10 @@ A scope folder may instead hold the output of the scenario generator. It is reco
 `scenario/NN-*.client.xml` files and no `scenario.xml.tpl`:
 
 | Path | Purpose |
-|---|---|
+| --- | --- |
 | `config/conf.client.xml` | Required. Only `dest`, `log-stat-file` and `external-data-file` are rewritten. Other `conf.*.xml` files are ignored |
 | `dictionary/diameter-dictionary.xml` | Required |
-| `scenario/NN-*.client.xml` | One step each, run in file-name order, each in its own Seagull process |
+| `scenario/NN-*.client.xml` | One step each, run in filename order, each in its own Seagull process |
 | `scenario/NN-*.client.xml.tpl` + `.values` (optional) | If both exist, the step is rendered from the template with the `NAME=value` pairs of `.values` |
 | `scenario/external-data.csv` (optional) | Copied beside the steps as `external-data.csv` |
 
@@ -89,7 +89,7 @@ For `config.xml.tpl`, `dictionary.xml`, `params.py` and `parameters.json`, the f
 
 1. Global override: `DDRS_CONFIG`, `DDRS_DICTIONARY`, `DDRS_PARAMS`, `DDRS_PARAMETERS` (repo-relative paths).
 2. The scenario's own folder.
-3. `shared-ddrs/` beside it, then `shared-ddrs/` in each higher folder, up to the repo root. For `scenarios/smoke/lte-forward` the order is `scenarios/smoke/lte-forward/`, `scenarios/smoke/shared-ddrs/`, `scenarios/shared-ddrs/`, `shared-ddrs/`.
+3. `shared-ddrs/` beside it, then `shared-ddrs/` in each higher folder, up to the repository root. For `scenarios/smoke/lte-forward` the order is `scenarios/smoke/lte-forward/`, `scenarios/smoke/shared-ddrs/`, `scenarios/shared-ddrs/`, `shared-ddrs/`.
 
 If `config.xml.tpl` or `dictionary.xml` is not found, only that scenario is broken, and the message lists the paths checked. A shared `params.py` can read sibling files with `ctx.read()`, which searches the same folders. The `shared-ddrs/` folders are skipped by `all`.
 
@@ -130,7 +130,7 @@ The runner creates the usages in Seagull, waits for the OCS to rate them, then c
 A bulk test repository provides four kinds of input. The runner has no built-in data for any of them.
 
 | Path | Required | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | `shared-ddrs/ddrs-profile.json` (or a nearer `shared-ddrs/`) | Yes | Profile: session format, ECA time zone, timing |
 | `shared-ddrs/bulk/<family>/family.json` | Yes, at least one family | Usage types, variants and constants |
 | `shared-ddrs/bulk/<family>/scenario.xml.tpl`, `conf.client.xml.tpl` | Yes, per family | Seagull templates with `@@TOKEN@@` placeholders |
@@ -151,7 +151,7 @@ The runner searches `shared-ddrs/` from the workbook folder up to the repository
 ```
 
 | Field | Required | Rule |
-|---|---|---|
+| --- | --- | --- |
 | `version` | Yes | Must be `2`. Version 1 is rejected with a migration hint |
 | `session_id_format` | Yes | Session-Id template. The only placeholder is `{random:N}`; any other `{...}` is an error |
 | `eca.timezone` | Yes | `+HH:00` or `-HH:00` (ECA server time zone). Zone names such as `Asia/Riyadh` are not supported. It sets the ECA query window and groups rows by day |
@@ -183,7 +183,7 @@ A family is one folder under `shared-ddrs/bulk/` that contains `family.json`. Th
 ```
 
 | Field | Required | Rule |
-|---|---|---|
+| --- | --- | --- |
 | `kind` | Yes | `voice`, `data` or `sms`. Selects the values the runner computes and the tokens the template must use |
 | `mt` | No, default `false` | Voice only. `true` swaps the parties: `B` goes to `CALLING_PARTY` and `CALLING NUMBER` to `CALLED_PARTY` |
 | `variants` | Yes, not empty | Variant name `[a-z0-9][a-z0-9-]*`, unique across all families. The name appears as the `scenario` parameter in Allure |
@@ -195,7 +195,7 @@ A family with a bad `family.json` (invalid JSON, unknown field, duplicate usage 
 **Templates and tokens.** The runner fills these tokens for each row. A `@@TOKEN@@` that is neither in this list nor in the variant's `values` is a template error.
 
 | Token | Source | Kinds |
-|---|---|---|
+| --- | --- | --- |
 | `SESSION_ID` | `session_id_format` of the profile | all |
 | `DESTINATION_HOST`, `DESTINATION_PORT` | `ddrs.DIAMETER` of the environment | all |
 | `EVENT_TS_I`, `CALL_TIMEOUT_MS` | computed by the runner | all |
@@ -289,7 +289,7 @@ Use a new release name for each run. A completed Job is not re-executed by an un
 The repository holds two images:
 
 | Image | Sources | Built by |
-|---|---|---|
+| --- | --- | --- |
 | `qubership-testing-platform-ddrs-runner` (the runner) | repository root, `Dockerfile` | `Build and Publish Docker Image`, on every push and pull request; `Build and Publish Release Docker Image` for releases |
 | `seagull` (the Seagull base of the runner) | [`seagull/`](seagull/README.md) | `Build and Publish Seagull Docker Image`, run by hand; `Build and Smoke Test Seagull Image` checks changes in `seagull/` |
 
@@ -325,7 +325,7 @@ version was not validated against that index and must be confirmed in the first 
 The runner modules live in `ddrs-tools/`:
 
 | Module | Role |
-|---|---|
+| --- | --- |
 | `ddrs_engine.py` | Entry point for the container, started by `ddrs-test-runner.sh` |
 | `ddrs_contract.py` | Scope discovery, selection grammar, path safety, shared-file chain |
 | `ddrs_render.py`, `ddrs_families.py` | Template rendering; bulk family catalog and rendering |

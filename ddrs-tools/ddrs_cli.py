@@ -74,8 +74,8 @@ def repo_relative(value, root, cwd):
         path = here if here.exists() else root / path
     try:
         return path.resolve().relative_to(root.resolve()).as_posix()
-    except ValueError:
-        raise SetupError(f"{value} is outside the test repository {root}")
+    except ValueError as error:
+        raise SetupError(f"{value} is outside the test repository {root}") from error
 
 
 def selection_for(root, selection):
@@ -137,16 +137,29 @@ def command_run(args):
         if run.error:
             statuses.append(ddrs_engine.broken_run(run, results, secrets, run.error))
         elif not run.bulk:
-            statuses.append(ddrs_engine.broken_run(
-                run, results, secrets, "ddrs.pyz runs bulk workbooks only; template scenarios need the runner"))
+            statuses.append(
+                ddrs_engine.broken_run(
+                    run, results, secrets, "ddrs.pyz runs bulk workbooks only; template scenarios need the runner"
+                )
+            )
         else:
             try:
-                statuses.extend(ddrs_bulk.execute(run, peer, document, results, secrets, deadline,
-                                                  seagull_timeout, links, dry_run=args.dry_run,
-                                                  result_dir=input_dir))
+                statuses.extend(
+                    ddrs_bulk.execute(
+                        run,
+                        peer,
+                        document,
+                        results,
+                        secrets,
+                        deadline,
+                        seagull_timeout,
+                        links,
+                        dry_run=args.dry_run,
+                        result_dir=input_dir,
+                    )
+                )
             except Exception as error:
-                statuses.append(ddrs_engine.broken_run(run, results, secrets,
-                                                       str(error) or type(error).__name__))
+                statuses.append(ddrs_engine.broken_run(run, results, secrets, str(error) or type(error).__name__))
     ddrs_allure.write_metadata(results, links)
     if not list(results.glob("*-result.json")):
         ddrs_allure.broken_result(results, "No Allure results were produced", secrets)
@@ -156,7 +169,10 @@ def command_run(args):
 
 
 def command_validate(args):
-    """Profile, schema, every family of the repository (families are checked whether the workbook uses them or not), rows."""
+    """Profile, schema, every family of the repository, rows.
+
+    The families are checked whether the workbook uses them or not.
+    """
     root = project_root(args.project)
     selection = repo_relative(args.workbook, root, os.getcwd())
     problems = 0

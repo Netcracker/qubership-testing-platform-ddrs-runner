@@ -32,25 +32,40 @@ import ddrs_engine as engine  # noqa: E402
 import ddrs_environment  # noqa: E402
 import ddrs_render  # noqa: E402
 
-CONFIG = ('<?xml version="1.0" encoding="ISO-8859-1" ?>\n<configuration name="c">\n'
-          '  <define entity="channel" name="channel-1" protocol="diameter-v1" transport="trans-1"\n'
-          '    open-args="mode=client;dest=127.0.0.1:3868"></define>\n'
-          '  <define entity="traffic-param" name="number-calls" value="5"></define>\n'
-          '  <define entity="traffic-param" name="log-stat-file" value="../logs/client-stat.csv"></define>\n'
-          '  <define entity="traffic-param" name="external-data-file" value="../scenario/external-data.csv">'
-          '</define>\n</configuration>\n')
+CONFIG = (
+    '<?xml version="1.0" encoding="ISO-8859-1" ?>\n<configuration name="c">\n'
+    '  <define entity="channel" name="channel-1" protocol="diameter-v1" transport="trans-1"\n'
+    '    open-args="mode=client;dest=127.0.0.1:3868"></define>\n'
+    '  <define entity="traffic-param" name="number-calls" value="5"></define>\n'
+    '  <define entity="traffic-param" name="log-stat-file" value="../logs/client-stat.csv"></define>\n'
+    '  <define entity="traffic-param" name="external-data-file" value="../scenario/external-data.csv">'
+    "</define>\n</configuration>\n"
+)
 DICTIONARY = '<?xml version="1.0" encoding="ISO-8859-1" ?>\n<dictionary></dictionary>\n'
-STEP = ('<?xml version="1.0" encoding="ISO-8859-1" ?>\n<scenario><traffic>'
-        '<send channel="channel-1"><command name="CCR">'
-        '<avp name="Origin-Host" value="ddrs.test.invalid"></avp></command></send>'
-        '</traffic></scenario>\n')
-TEMPLATE = ('<?xml version="1.0" encoding="ISO-8859-1" ?>\n<scenario><traffic>'
-            '<send channel="channel-1"><command name="CCR">'
-            '<avp name="Subscription-Id-Data" value="@@SUBSCRIBER_ID@@"></avp></command></send>'
-            '</traffic></scenario>\n')
+STEP = (
+    '<?xml version="1.0" encoding="ISO-8859-1" ?>\n<scenario><traffic>'
+    '<send channel="channel-1"><command name="CCR">'
+    '<avp name="Origin-Host" value="ddrs.test.invalid"></avp></command></send>'
+    "</traffic></scenario>\n"
+)
+TEMPLATE = (
+    '<?xml version="1.0" encoding="ISO-8859-1" ?>\n<scenario><traffic>'
+    '<send channel="channel-1"><command name="CCR">'
+    '<avp name="Subscription-Id-Data" value="@@SUBSCRIBER_ID@@"></avp></command></send>'
+    "</traffic></scenario>\n"
+)
 ENDPOINT = {"OCS_HOST": "192.0.2.7", "OCS_PORT": "3868", "DESTINATION_REALM": "r", "DESTINATION_HOST": ""}
-ENV_DOC = {"systems": [{"ddrs": {"connections": [{"DIAMETER": {
-    "host": "192.0.2.7", "port": "3868", "transport": "tcp", "destinationRealm": "r"}}]}}]}
+ENV_DOC = {
+    "systems": [
+        {
+            "ddrs": {
+                "connections": [
+                    {"DIAMETER": {"host": "192.0.2.7", "port": "3868", "transport": "tcp", "destinationRealm": "r"}}
+                ]
+            }
+        }
+    ]
+}
 STEPS = ("01-voice-steps-001-002", "02-voice-steps-003-004")
 
 
@@ -98,8 +113,10 @@ class ContractTests(unittest.TestCase):
         run = self.resolve([("scope", "scenarios/case")])[0]
         self.assertIsNone(run.error)
         self.assertEqual(run.label, "scenarios/case")
-        self.assertEqual([step[0].name for step in run.steps],
-                         ["01-voice-steps-001-002.client.xml", "02-voice-steps-003-004.client.xml"])
+        self.assertEqual(
+            [step[0].name for step in run.steps],
+            ["01-voice-steps-001-002.client.xml", "02-voice-steps-003-004.client.xml"],
+        )
         self.assertEqual(run.config.name, "conf.client.xml")
         self.assertEqual(run.dictionary.name, "diameter-dictionary.xml")
         self.assertEqual(run.csv.name, "external-data.csv")
@@ -118,8 +135,7 @@ class ContractTests(unittest.TestCase):
     def test_all_finds_the_generated_scope_once_and_never_its_steps(self):
         make_case(self.root, "gen")
         make_legacy(self.root, "lte")
-        self.assertEqual(sorted(run.label for run in self.resolve([("scope", "all")])),
-                         ["gen", "lte/scenario.xml.tpl"])
+        self.assertEqual(sorted(run.label for run in self.resolve([("scope", "all")])), ["gen", "lte/scenario.xml.tpl"])
         self.assertEqual([run.label for run in self.resolve([("test", "all")])], ["lte/scenario.xml.tpl"])
 
     def test_layout_folders_are_not_selectable_as_scopes(self):
@@ -151,9 +167,13 @@ class RenderTests(unittest.TestCase):
         self.temp.cleanup()
 
     def render(self, **kwargs):
-        return ddrs_render.render_step(config_path=self.dir / "config.xml",
-                                       dictionary_path=self.dir / "dictionary.xml",
-                                       scenario_path=self.dir / "step.xml", endpoint=ENDPOINT, **kwargs)
+        return ddrs_render.render_step(
+            config_path=self.dir / "config.xml",
+            dictionary_path=self.dir / "dictionary.xml",
+            scenario_path=self.dir / "step.xml",
+            endpoint=ENDPOINT,
+            **kwargs,
+        )
 
     def test_config_points_at_ocs_and_temporary_files(self):
         out = ddrs_render.patch_config(CONFIG, "192.0.2.7", "3868", True)
@@ -174,12 +194,15 @@ class RenderTests(unittest.TestCase):
     def test_plain_step_is_written_as_three_or_four_files(self):
         out = self.render(csv_path=self.dir / "empty.values")
         self.assertEqual(set(out.files), {"config.xml", "scenario.xml", "dictionary.xml", "external-data.csv"})
-        self.assertIn(b'dest=192.0.2.7:3868', out.files["config.xml"])
+        self.assertIn(b"dest=192.0.2.7:3868", out.files["config.xml"])
         self.assertEqual(out.checkpoints, {})
 
     def test_template_step_uses_its_values_file(self):
-        out = self.render(template_path=self.dir / "step.tpl", values_path=self.dir / "step.values",
-                          csv_path=self.dir / "empty.values")
+        out = self.render(
+            template_path=self.dir / "step.tpl",
+            values_path=self.dir / "step.values",
+            csv_path=self.dir / "empty.values",
+        )
         self.assertIn(b'value="966581105391"', out.files["scenario.xml"])
         self.assertNotIn(b"@@", out.files["scenario.xml"])
         self.assertIn("external-data.csv", out.files)
@@ -197,15 +220,22 @@ class EngineTests(unittest.TestCase):
         self.repo.mkdir()
         self.results = self.work / "allure-results"
         (self.work / ddrs_environment.ENVIRONMENT_FILE).write_text(json.dumps(ENV_DOC))
-        self.env = patch.dict(os.environ, {
-            "PATH": os.environ.get("PATH", ""), "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
-            "TMP_DIR": str(self.work), "PROJECT_DIR": str(self.repo),
-            "ALLURE_RESULTS_DIR": str(self.results), "ENVIRONMENT_NAME": "offline",
-            "ATP_RUN_TIMEOUT_SECONDS": "300",
-            "TEST_PARAMS": json.dumps({"execution_list": [{"type": "scope", "name": "gen"}]}),
-        }, clear=True)
+        self.env = patch.dict(
+            os.environ,
+            {
+                "PATH": os.environ.get("PATH", ""),
+                "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
+                "TMP_DIR": str(self.work),
+                "PROJECT_DIR": str(self.repo),
+                "ALLURE_RESULTS_DIR": str(self.results),
+                "ENVIRONMENT_NAME": "offline",
+                "ATP_RUN_TIMEOUT_SECONDS": "300",
+                "TEST_PARAMS": json.dumps({"execution_list": [{"type": "scope", "name": "gen"}]}),
+            },
+            clear=True,
+        )
         self.env.start()
-        self.which = patch.object(engine.shutil, "which", return_value="seagull")
+        self.which = patch("shutil.which", return_value="seagull")
         self.which.start()
         self.seen = []
 
@@ -219,8 +249,13 @@ class EngineTests(unittest.TestCase):
 
         def start(command, **kwargs):
             folder = Path(kwargs["cwd"])
-            self.seen.append({path.name: path.read_text(encoding="utf-8", errors="replace")
-                              for path in folder.iterdir() if path.is_file()})
+            self.seen.append(
+                {
+                    path.name: path.read_text(encoding="utf-8", errors="replace")
+                    for path in folder.iterdir()
+                    if path.is_file()
+                }
+            )
             process = MagicMock()
             process.wait.return_value = pending.pop(0)
             process.poll.return_value = 0
@@ -243,10 +278,14 @@ class EngineTests(unittest.TestCase):
         self.assertIn("ddrs.test.invalid", self.seen[1]["scenario.xml"])
         result = self.result()
         self.assertEqual(result["status"], "passed")
-        self.assertEqual([step["name"] for step in result["steps"]], [
-            "Step 1: Prepare endpoint and files",
-            "Step 2: 01-voice-steps-001-002.client.xml",
-            "Step 3: 02-voice-steps-003-004.client.xml"])
+        self.assertEqual(
+            [step["name"] for step in result["steps"]],
+            [
+                "Step 1: Prepare endpoint and files",
+                "Step 2: 01-voice-steps-001-002.client.xml",
+                "Step 3: 02-voice-steps-003-004.client.xml",
+            ],
+        )
         self.assertTrue(all(step["status"] == "passed" for step in result["steps"]))
 
     def test_first_failing_step_stops_the_rest_of_the_scenario(self):

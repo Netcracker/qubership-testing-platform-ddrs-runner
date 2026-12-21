@@ -29,41 +29,84 @@ import ddrs_environment  # noqa: E402
 import ddrs_render  # noqa: E402
 
 PASSWORD = "s3cret-pass"
-ENV_DOC = {"systems": [
-    {"cassandra_line": {"connections": [{"DB": {
-        "type": "cassandra", "host": "db.invalid", "port": "9042", "database": "test",
-        "username": "u", "password": PASSWORD, "tenantId": "1"}}]}},
-    {"ddrs": {"connections": [{"DIAMETER": {
-        "host": "127.0.0.1", "port": "3868", "transport": "tcp",
-        "destinationHost": "ocs.test.invalid", "destinationRealm": "test.invalid"}}]}},
-]}
-CONFIG = ('<?xml version="1.0" encoding="ISO-8859-1"?>\n'
-          '<configuration name="x"><define entity="traffic-param" name="ocs" '
-          'value="@@OCS_HOST@@:@@OCS_PORT@@"></define></configuration>\n')
+ENV_DOC = {
+    "systems": [
+        {
+            "cassandra_line": {
+                "connections": [
+                    {
+                        "DB": {
+                            "type": "cassandra",
+                            "host": "db.invalid",
+                            "port": "9042",
+                            "database": "test",
+                            "username": "u",
+                            "password": PASSWORD,
+                            "tenantId": "1",
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "ddrs": {
+                "connections": [
+                    {
+                        "DIAMETER": {
+                            "host": "127.0.0.1",
+                            "port": "3868",
+                            "transport": "tcp",
+                            "destinationHost": "ocs.test.invalid",
+                            "destinationRealm": "test.invalid",
+                        }
+                    }
+                ]
+            }
+        },
+    ]
+}
+CONFIG = (
+    '<?xml version="1.0" encoding="ISO-8859-1"?>\n'
+    '<configuration name="x"><define entity="traffic-param" name="ocs" '
+    'value="@@OCS_HOST@@:@@OCS_PORT@@"></define></configuration>\n'
+)
 DICTIONARY = '<?xml version="1.0" encoding="ISO-8859-1"?>\n<dictionary></dictionary>\n'
 
 
 def scenario_xml(markers, extra=""):
     logs = "".join(f'<log format="{marker}"></log>' for marker in markers)
-    return ('<?xml version="1.0" encoding="ISO-8859-1"?>\n'
-            f'<scenario sub="@@SUBSCRIBER_ID@@" origin="@@ORIGIN_HOST@@"{extra}><init>{logs}</init></scenario>\n')
+    return (
+        '<?xml version="1.0" encoding="ISO-8859-1"?>\n'
+        f'<scenario sub="@@SUBSCRIBER_ID@@" origin="@@ORIGIN_HOST@@"{extra}><init>{logs}</init></scenario>\n'
+    )
 
 
 class AllureEnvironmentTest(unittest.TestCase):
     def test_write_metadata_puts_connection_vars_first_and_versions_last(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.dict(os.environ, {
-                "DDRS_ECA_HOST": "192.0.2.2", "DDRS_ECA_PORT": "8010", "DDRS_ECA_USER": "ECAUSER",
-                "DDRS_ECA_PASS": "secret-must-not-appear",
-                "DDRS_DESTINATION_HOST": "192.0.2.3", "DDRS_DESTINATION_REALM": "example",
-                "DDRS_OCS_HOST": "192.0.2.3", "DDRS_OCS_PORT": "3868",
-                "ENVIRONMENT_NAME": "qa",
-            }, clear=False):
-                ddrs_allure.write_metadata(tmp, {
-                    "DDRS_Runner_Version": "0.3.0-draft",
-                    "DDRS_Pyz_Version": "0.3.0-draft",
-                    "Report_input_fre-numbers-voice": "http://example/Report/attachments/book.xlsx",
-                })
+            with patch.dict(
+                os.environ,
+                {
+                    "DDRS_ECA_HOST": "192.0.2.2",
+                    "DDRS_ECA_PORT": "8010",
+                    "DDRS_ECA_USER": "ECAUSER",
+                    "DDRS_ECA_PASS": "secret-must-not-appear",
+                    "DDRS_DESTINATION_HOST": "192.0.2.3",
+                    "DDRS_DESTINATION_REALM": "example",
+                    "DDRS_OCS_HOST": "192.0.2.3",
+                    "DDRS_OCS_PORT": "3868",
+                    "ENVIRONMENT_NAME": "qa",
+                },
+                clear=False,
+            ):
+                ddrs_allure.write_metadata(
+                    tmp,
+                    {
+                        "DDRS_Runner_Version": "0.3.0-draft",
+                        "DDRS_Pyz_Version": "0.3.0-draft",
+                        "Report_input_fre-numbers-voice": "http://example/Report/attachments/book.xlsx",
+                    },
+                )
             lines = (Path(tmp) / "environment.properties").read_text(encoding="utf-8").strip().splitlines()
             keys = [line.split("=", 1)[0] for line in lines]
             self.assertEqual(keys[0], "Report_input_fre-numbers-voice")
@@ -128,14 +171,22 @@ class EngineTests(unittest.TestCase):
         self.results = self.work / "allure-results"
         (self.work / ddrs_environment.ENVIRONMENT_FILE).write_text(json.dumps(ENV_DOC))
         keep = {key: os.environ[key] for key in ("PATH", "SYSTEMROOT") if key in os.environ}
-        self.env = patch.dict(os.environ, {
-            **keep, "TMP_DIR": str(self.work), "PROJECT_DIR": str(self.repo),
-            "ALLURE_RESULTS_DIR": str(self.results), "ENVIRONMENT_NAME": "offline",
-            "ORIGIN_IP": "127.0.0.1", "ATP_RUN_TIMEOUT_SECONDS": "300",
-            "TEST_PARAMS": json.dumps({"execution_list": [{"type": "scope", "name": "lte-smoke"}]}),
-        }, clear=True)
+        self.env = patch.dict(
+            os.environ,
+            {
+                **keep,
+                "TMP_DIR": str(self.work),
+                "PROJECT_DIR": str(self.repo),
+                "ALLURE_RESULTS_DIR": str(self.results),
+                "ENVIRONMENT_NAME": "offline",
+                "ORIGIN_IP": "127.0.0.1",
+                "ATP_RUN_TIMEOUT_SECONDS": "300",
+                "TEST_PARAMS": json.dumps({"execution_list": [{"type": "scope", "name": "lte-smoke"}]}),
+            },
+            clear=True,
+        )
         self.env.start()
-        self.which = patch.object(engine.shutil, "which", return_value="seagull")
+        self.which = patch("shutil.which", return_value="seagull")
         self.which.start()
 
     def tearDown(self):
@@ -174,7 +225,9 @@ class EngineTests(unittest.TestCase):
     def test_two_scopes_share_one_report_and_one_process_each(self):
         self.scope("lte-smoke")
         self.scope("4g-regression")
-        os.environ["TEST_PARAMS"] = json.dumps({"execution_list": [{"type": "scope", "name": "lte-smoke,4g-regression"}]})
+        os.environ["TEST_PARAMS"] = json.dumps(
+            {"execution_list": [{"type": "scope", "name": "lte-smoke,4g-regression"}]}
+        )
         ok = "DDRS_CEA_OK\nDDRS_LTE_SESSION_COMPLETE\n"
         with self.fake_seagull([(0, ok), (0, ok)]) as popen:
             self.assertEqual(engine.run(), 0)
@@ -183,8 +236,9 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(statuses, ["passed", "passed"])
         self.assertTrue((self.results / "environment.properties").is_file())
         self.assertTrue((self.results / "executor.json").is_file())
-        env_keys = [line.split("=", 1)[0]
-                    for line in (self.results / "environment.properties").read_text().splitlines() if line]
+        env_keys = [
+            line.split("=", 1)[0] for line in (self.results / "environment.properties").read_text().splitlines() if line
+        ]
         self.assertEqual(env_keys[0], "DDRS_ECA_HOST")
         self.assertEqual(env_keys[-1], "DDRS_Runner_Version")
         self.assertNotIn("DDRS_ECA_PASS", env_keys)
@@ -196,7 +250,9 @@ class EngineTests(unittest.TestCase):
     def test_failed_run_does_not_stop_the_next_scenario(self):
         self.scope("lte-smoke")
         self.scope("4g-regression")
-        os.environ["TEST_PARAMS"] = json.dumps({"execution_list": [{"type": "scope", "name": "lte-smoke,4g-regression"}]})
+        os.environ["TEST_PARAMS"] = json.dumps(
+            {"execution_list": [{"type": "scope", "name": "lte-smoke,4g-regression"}]}
+        )
         with self.fake_seagull([(1, None), (0, "DDRS_CEA_OK\nDDRS_LTE_SESSION_COMPLETE\n")]):
             self.assertEqual(engine.run(), 1)
         statuses, _ = self.results_by_status()
@@ -240,7 +296,8 @@ class EngineTests(unittest.TestCase):
         (folder / "params.py").write_text(
             "def build(ctx):\n"
             "    ctx.attach('Selection', '{\"n\": 1}', 'application/json', 'json')\n"
-            "    return {'SUBSCRIBER_ID': '222333444'}\n")
+            "    return {'SUBSCRIBER_ID': '222333444'}\n"
+        )
         os.environ["TEST_PARAMS"] = json.dumps({"execution_list": [{"type": "scope", "name": "hooked"}]})
         seen = {}
 
@@ -248,11 +305,13 @@ class EngineTests(unittest.TestCase):
             seen["scenario"] = rendered.files["scenario.xml"].decode()
 
         # The passed run keeps its attachments only in debug mode.
-        with patch.object(engine, "execute_seagull", side_effect=capture), \
-                patch.dict(os.environ, {"DEBUG_DDRS_MODE": "true"}):
+        with (
+            patch.object(engine, "execute_seagull", side_effect=capture),
+            patch.dict(os.environ, {"DEBUG_DDRS_MODE": "true"}),
+        ):
             self.assertEqual(engine.run(), 0)
         self.assertIn('sub="222333444"', seen["scenario"])
-        self.assertIn("origin=\"ddrs-ci-", seen["scenario"])
+        self.assertIn('origin="ddrs-ci-', seen["scenario"])
         _, files = self.results_by_status()
         names = [item["name"] for item in json.loads(files[0].read_text())["steps"][0]["attachments"]]
         self.assertIn("Selection", names)
@@ -261,7 +320,8 @@ class EngineTests(unittest.TestCase):
         folder = self.scope("hooked")
         (folder / "params.py").write_text(
             "def build(ctx):\n"
-            "    raise ValueError('login failed for ' + ctx.connection('cassandra_line', 'DB')['password'])\n")
+            "    raise ValueError('login failed for ' + ctx.connection('cassandra_line', 'DB')['password'])\n"
+        )
         os.environ["TEST_PARAMS"] = json.dumps({"execution_list": [{"type": "scope", "name": "hooked"}]})
         # The hook is a real child process here; Seagull must never start.
         with patch.object(engine, "execute_seagull") as seagull:
@@ -277,16 +337,18 @@ class EngineTests(unittest.TestCase):
         copy.mkdir()
         (copy / "scenario.xml.tpl").write_text(scenario_xml(("DDRS_CEA_OK", "DDRS_LTE_SESSION_COMPLETE")))
         self.scope("lte-smoke")
-        os.environ["TEST_PARAMS"] = json.dumps({"execution_list": [
-            {"type": "test", "name": "lte-copy/scenario.xml.tpl,lte-smoke/scenario.xml.tpl"}]})
+        os.environ["TEST_PARAMS"] = json.dumps(
+            {"execution_list": [{"type": "test", "name": "lte-copy/scenario.xml.tpl,lte-smoke/scenario.xml.tpl"}]}
+        )
         ok = "DDRS_CEA_OK\nDDRS_LTE_SESSION_COMPLETE\n"
         with self.fake_seagull([(0, ok)]) as popen:
             self.assertEqual(engine.run(), 2)
         self.assertEqual(popen.call_count, 1)
         statuses, files = self.results_by_status()
         self.assertEqual(statuses, ["broken", "passed"])
-        broken = next(json.loads(path.read_text()) for path in files
-                      if json.loads(path.read_text())["status"] == "broken")
+        broken = next(
+            json.loads(path.read_text()) for path in files if json.loads(path.read_text())["status"] == "broken"
+        )
         self.assertIn("Config template not found", broken["steps"][0]["statusDetails"]["message"])
 
     def test_shared_ddrs_parameters_and_template_files_are_used_when_scenario_has_none(self):
@@ -298,8 +360,9 @@ class EngineTests(unittest.TestCase):
         (shared / "config.xml.tpl").write_text(CONFIG)
         (shared / "dictionary.xml").write_text(DICTIONARY)
         (shared / "parameters.json").write_text(json.dumps({"SUBSCRIBER_ID": "999999999"}))
-        os.environ["TEST_PARAMS"] = json.dumps({"execution_list": [
-            {"type": "test", "name": "nested/lte-copy/scenario.xml.tpl"}]})
+        os.environ["TEST_PARAMS"] = json.dumps(
+            {"execution_list": [{"type": "test", "name": "nested/lte-copy/scenario.xml.tpl"}]}
+        )
         seen = {}
 
         def capture(rendered, allure, timeout):
@@ -318,8 +381,8 @@ class EngineTests(unittest.TestCase):
         (shared / "config.xml.tpl").write_text(CONFIG)
         (shared / "dictionary.xml").write_text(DICTIONARY)
         (shared / "params.py").write_text(
-            "def build(ctx):\n"
-            "    return {'SUBSCRIBER_ID': ctx.read('value.txt').strip()}\n")
+            "def build(ctx):\n    return {'SUBSCRIBER_ID': ctx.read('value.txt').strip()}\n"
+        )
         (shared / "value.txt").write_text("555666777\n")
         os.environ["TEST_PARAMS"] = json.dumps({"execution_list": [{"type": "scope", "name": "hooked"}]})
         seen = {}
@@ -343,8 +406,9 @@ class RenderTests(unittest.TestCase):
             ddrs_render.render_template("x.xml.tpl", "<?xml version='1.0'?>\n<a/>\n", {})
 
     def test_xml_special_characters_are_escaped(self):
-        out = ddrs_render.render_template("x.xml.tpl", '<?xml version="1.0"?>\n<a v="@@V@@"/>\n',
-                                          {"V": 'a&"<b>'}).decode()
+        out = ddrs_render.render_template(
+            "x.xml.tpl", '<?xml version="1.0"?>\n<a v="@@V@@"/>\n', {"V": 'a&"<b>'}
+        ).decode()
         self.assertIn("a&amp;&quot;&lt;b&gt;", out)
 
 

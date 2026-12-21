@@ -25,9 +25,8 @@ import tempfile
 import time
 import unittest
 import zipfile
-from datetime import datetime, timezone
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ddrs-tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ddrs-scripts"))
@@ -39,23 +38,52 @@ import ddrs_version  # noqa: E402
 
 try:
     import openpyxl  # noqa: F401
+
     HAVE_OPENPYXL = True
 except ImportError:
     HAVE_OPENPYXL = False
 
 VOICE_ROW = {
-    "ID": "1", "TC ID": "EXAMPLE_Special_VMO_001", "CALLING NUMBER": "966581109291", "IMSI": "420040414234967",
-    "ACCOUNT NUMBER": "2001563503", "USAGE TYPE": "Voice", "B": "112", "DURATION": "60", "RG": "",
-    "EVENT COST ER": "1", "STATUS": "", "ERROR DESC": "", "SESSION ID": "", "BUCKET": "",
-    "EVENT COST AR": "", "EVENT COST AR (ND)": "", "TC STATUS": "",
+    "ID": "1",
+    "TC ID": "EXAMPLE_Special_VMO_001",
+    "CALLING NUMBER": "966581109291",
+    "IMSI": "420040414234967",
+    "ACCOUNT NUMBER": "2001563503",
+    "USAGE TYPE": "Voice",
+    "B": "112",
+    "DURATION": "60",
+    "RG": "",
+    "EVENT COST ER": "1",
+    "STATUS": "",
+    "ERROR DESC": "",
+    "SESSION ID": "",
+    "BUCKET": "",
+    "EVENT COST AR": "",
+    "EVENT COST AR (ND)": "",
+    "TC STATUS": "",
 }
 PROFILE = {"version": 2, "eca": {"timezone": "+03:00"}, "session_id_format": "ocs01;{random:6}"}
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "bulk"
-ENVIRONMENT = {"systems": [{"ddrs": {"connections": [
-    {"ECA": {"host": "192.0.2.2", "port": "8010", "username": "u", "password": "p-secret-1"}},
-    {"DIAMETER": {"host": "192.0.2.3", "port": "3868", "transport": "tcp",
-                  "destinationHost": "", "destinationRealm": "example"}},
-]}}]}
+ENVIRONMENT = {
+    "systems": [
+        {
+            "ddrs": {
+                "connections": [
+                    {"ECA": {"host": "192.0.2.2", "port": "8010", "username": "u", "password": "p-secret-1"}},
+                    {
+                        "DIAMETER": {
+                            "host": "192.0.2.3",
+                            "port": "3868",
+                            "transport": "tcp",
+                            "destinationHost": "",
+                            "destinationRealm": "example",
+                        }
+                    },
+                ]
+            }
+        }
+    ]
+}
 
 
 class WindowsPathTest(unittest.TestCase):
@@ -107,8 +135,9 @@ class LaunchTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             started = time.monotonic()
             with self.assertRaises(subprocess.TimeoutExpired):
-                ddrs_seagull.launch([sys.executable, "-c", "import time; time.sleep(60)"], Path(tmp),
-                                    Path(tmp) / "console.log", 1)
+                ddrs_seagull.launch(
+                    [sys.executable, "-c", "import time; time.sleep(60)"], Path(tmp), Path(tmp) / "console.log", 1
+                )
             self.assertLess(time.monotonic() - started, 30)
 
     def test_scratch_root_is_the_system_temp_outside_windows(self):
@@ -119,8 +148,10 @@ class LaunchTest(unittest.TestCase):
 
 class EnvironmentRenderTest(unittest.TestCase):
     def test_placeholders_are_replaced_by_the_shell_variables(self):
-        rendered = ddrs_environment.render('{"host": "${DDRS_OCS_HOST}", "port": "${DDRS_OCS_PORT}"}',
-                                           {"DDRS_OCS_HOST": "192.0.2.3", "DDRS_OCS_PORT": "3868"})
+        rendered = ddrs_environment.render(
+            '{"host": "${DDRS_OCS_HOST}", "port": "${DDRS_OCS_PORT}"}',
+            {"DDRS_OCS_HOST": "192.0.2.3", "DDRS_OCS_PORT": "3868"},
+        )
         self.assertEqual(json.loads(rendered), {"host": "192.0.2.3", "port": "3868"})
 
     def test_every_unset_variable_is_named_at_once(self):
@@ -179,7 +210,8 @@ class CliTest(unittest.TestCase):
         shutil.copytree(FIXTURES, shared / "bulk")  # the families of the test repository
         (self.repo / "environment-configuration").mkdir()
         (self.repo / "environment-configuration" / "environment-configuration-template.json").write_text(
-            json.dumps(ENVIRONMENT), encoding="utf-8")
+            json.dumps(ENVIRONMENT), encoding="utf-8"
+        )
         self.bulk = bulk
         self.workbook = bulk / "usages.xlsx"
         self.write_workbook(self.workbook, [VOICE_ROW])
@@ -193,8 +225,6 @@ class CliTest(unittest.TestCase):
         self.temp.cleanup()
 
     def write_workbook(self, path, rows):
-        import openpyxl
-
         book = openpyxl.Workbook()
         sheet = book.active
         sheet.append(list(ddrs_cli.ddrs_xlsx.HEADERS))
@@ -215,7 +245,9 @@ class CliTest(unittest.TestCase):
         self.assertIn("OK", text)
 
     def test_validate_lists_every_bad_row(self):
-        self.write_workbook(self.workbook, [VOICE_ROW, dict(VOICE_ROW, DURATION="0"), dict(VOICE_ROW, **{"EVENT COST ER": ""})])
+        self.write_workbook(
+            self.workbook, [VOICE_ROW, dict(VOICE_ROW, DURATION="0"), dict(VOICE_ROW, **{"EVENT COST ER": ""})]
+        )
         code, text = self.run_cli("validate", str(self.workbook), "--project", str(self.repo))
         self.assertEqual(code, 2)
         self.assertIn("ERROR row 3: DURATION", text)
@@ -231,8 +263,6 @@ class CliTest(unittest.TestCase):
         self.assertIn("ERROR row 2: family voice-domestic:", text)
 
     def test_validate_reports_missing_columns(self):
-        import openpyxl
-
         book = openpyxl.Workbook()
         book.active.append(["ID", "TC ID"])
         book.save(self.workbook)
@@ -249,9 +279,15 @@ class CliTest(unittest.TestCase):
         self.assertEqual(sorted(workbook.headers), sorted(ddrs_cli.ddrs_xlsx.HEADERS))
 
     def test_dry_run_renders_and_writes_no_result_next_to_the_input(self):
-        code, text = self.run_cli("run", str(self.workbook), "--env",
-                                  str(self.repo / "environment-configuration" / "environment-configuration-template.json"),
-                                  "--project", str(self.repo), "--dry-run")
+        code, text = self.run_cli(
+            "run",
+            str(self.workbook),
+            "--env",
+            str(self.repo / "environment-configuration" / "environment-configuration-template.json"),
+            "--project",
+            str(self.repo),
+            "--dry-run",
+        )
         self.assertEqual(code, 0, text)
         self.assertIn("dry run", text)
         self.assertFalse((self.bulk / "usages.result.xlsx").exists())
@@ -261,16 +297,21 @@ class CliTest(unittest.TestCase):
 
     def test_real_run_without_seagull_stops_before_anything_is_sent(self):
         with patch.object(ddrs_seagull.shutil, "which", return_value=None):
-            code, text = self.run_cli("run", str(self.workbook), "--project", str(self.repo),
-                                      "--env", "environment-configuration/environment-configuration-template.json")
+            code, text = self.run_cli(
+                "run",
+                str(self.workbook),
+                "--project",
+                str(self.repo),
+                "--env",
+                "environment-configuration/environment-configuration-template.json",
+            )
         self.assertEqual(code, 2)
         self.assertIn("Seagull executable not found", text)
 
     def test_a_broken_seagull_gives_a_broken_row_and_the_result_next_to_the_input(self):
         fake = self.repo / "fake-seagull.exe"
         fake.write_text("not an executable", encoding="utf-8")
-        code, text = self.run_cli("run", str(self.workbook), "--project", str(self.repo),
-                                  "--seagull", str(fake))
+        code, text = self.run_cli("run", str(self.workbook), "--project", str(self.repo), "--seagull", str(fake))
         self.assertEqual(code, 2, text)
         result = self.bulk / "usages.result.xlsx"
         self.assertTrue(result.is_file(), text)
@@ -300,8 +341,15 @@ class CliTest(unittest.TestCase):
         (folder / "scenario.xml.tpl").write_text("<x/>", encoding="utf-8")
         (folder / "config.xml.tpl").write_text("<x/>", encoding="utf-8")
         (folder / "dictionary.xml").write_text("<x/>", encoding="utf-8")
-        code, text = self.run_cli("run", str(folder / "scenario.xml.tpl"), "--dry-run", "--project", str(self.repo),
-                                  "--env", "environment-configuration/environment-configuration-template.json")
+        code, text = self.run_cli(
+            "run",
+            str(folder / "scenario.xml.tpl"),
+            "--dry-run",
+            "--project",
+            str(self.repo),
+            "--env",
+            "environment-configuration/environment-configuration-template.json",
+        )
         self.assertEqual(code, 2)
         self.assertIn("runs bulk workbooks only", text)
 
@@ -312,8 +360,9 @@ class BuildTest(unittest.TestCase):
         import build_pyz
 
         pins = build_pyz.pinned_versions()
-        mismatched = [name for name in build_pyz.VENDORED
-                      if pins.get(name.replace("_", "-")) != build_pyz.metadata.version(name)]
+        mismatched = [
+            name for name in build_pyz.VENDORED if pins.get(name.replace("_", "-")) != build_pyz.metadata.version(name)
+        ]
         if mismatched:
             self.skipTest(f"installed {mismatched} differ from requirements.txt; build with the pinned versions")
         with tempfile.TemporaryDirectory() as tmp:
@@ -327,8 +376,9 @@ class BuildTest(unittest.TestCase):
             self.assertIn("openpyxl/__init__.py", names)
             self.assertEqual(build["version"], ddrs_version.VERSION)
             self.assertEqual(build["vendored"]["openpyxl"], "3.1.5")
-            done = subprocess.run([sys.executable, str(output), "--version"], capture_output=True, text=True,
-                                  timeout=120)
+            done = subprocess.run(
+                [sys.executable, str(output), "--version"], capture_output=True, text=True, timeout=120, check=False
+            )
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn(ddrs_version.VERSION, done.stdout)
 

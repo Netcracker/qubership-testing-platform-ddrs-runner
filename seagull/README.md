@@ -1,8 +1,9 @@
 # Seagull Docker image
 
-This directory of [qubership-testing-platform-ddrs-runner](../README.md) builds [Seagull](https://gull.sourceforge.net/), a multi-protocol traffic generator, into a Docker
-image. Use it to send Diameter traffic (for example Credit-Control requests) to an online charging system (OCS), or to
-run a stand-in OCS for a client that you test. The image contains Seagull 1.8.3 built from the patched
+This directory of [qubership-testing-platform-ddrs-runner](../README.md) builds
+[Seagull](https://gull.sourceforge.net/), a multi-protocol traffic generator, into a Docker image. Use it to
+send Diameter traffic (for example Credit-Control requests) to an online charging system (OCS), or to run a
+stand-in OCS for a client that you test. The image contains Seagull 1.8.3 built from the patched
 [codeghar/Seagull](https://github.com/codeghar/Seagull) sources on Ubuntu 18.04. It runs on Ubuntu 24.04 and is about
 87 MB.
 

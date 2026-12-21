@@ -42,7 +42,7 @@ import argparse
 import re
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -63,7 +63,7 @@ SETFIELD = re.compile(r'<setfield\s+name="([^"]+)"\s+value="([^"]*)"')
 REQUEST_BIT = 0x80
 CC_REQUEST_LETTERS = {"1": "I", "2": "U", "3": "T", "4": "E"}  # CC-Request-Type -> INITIAL, UPDATE, TERMINATION, EVENT
 MIN_DIGITS = 3
-NTP_EPOCH = datetime(1900, 1, 1, tzinfo=timezone.utc)
+NTP_EPOCH = datetime(1900, 1, 1, tzinfo=UTC)
 TIME_AVPS = frozenset({"Event-Timestamp"})
 SIGNED_TYPES = frozenset({"Integer32", "Integer64"})
 NUMBER_TYPES = SIGNED_TYPES | frozenset({"Unsigned32", "Unsigned64"})
@@ -95,7 +95,7 @@ class Dictionary:
             raise ValueError("not a Diameter dictionary: no <protocol> element")
         definitions: dict[tuple[str, str], Definition] = {}
         for define in DEFINE.finditer(text):
-            fields = {name: value for name, value in SETFIELD.findall(define.group(3))}
+            fields = dict(SETFIELD.findall(define.group(3)))
             code = fields.get("avp-code")
             if code is not None:
                 definitions[(code, fields.get("Vendor-ID", ""))] = Definition(define.group(1), define.group(2))
@@ -147,7 +147,7 @@ class Message:
 
     @property
     def label(self) -> str:
-        """The name with the CC-Request-Type letter of a credit-control message: CCR-I, CCR-U, CCR-T, CCR-E, CCA-I, ..."""
+        """The name with the CC-Request-Type letter of a credit-control message: CCR-I, CCR-U, CCA-I, ..."""
         if self.name in ("CCR", "CCA"):
             for avp in self.avps:
                 if avp.name == "CC-Request-Type" and avp.value in CC_REQUEST_LETTERS:
@@ -188,7 +188,7 @@ class _BodyParser:
         (self.stack[-1].children if self.stack else self.roots).append(avp)
         if rest.strip():
             value = rest.strip()
-            avp.value = (value[:-1] if value.endswith("]") else value).strip()
+            avp.value = (value.removesuffix("]")).strip()
         else:
             self.stack.append(avp)
 
@@ -327,13 +327,16 @@ class _Writer:
         return element
 
     def avp_message(self, message: Message) -> ElementTree.Element:
-        root = ElementTree.Element("message", {
-            "name": message.name,
-            "direction": message.direction,
-            "step": str(message.step),
-            "sequence": str(message.sequence),
-            "time": message.time,
-        })
+        root = ElementTree.Element(
+            "message",
+            {
+                "name": message.name,
+                "direction": message.direction,
+                "step": str(message.step),
+                "sequence": str(message.sequence),
+                "time": message.time,
+            },
+        )
         ElementTree.SubElement(root, "header", message.header)
         root.extend(self.avp_element(avp) for avp in message.avps)
         return root
@@ -344,8 +347,9 @@ def load_dictionary(data: bytes) -> Dictionary:
     return Dictionary.parse(data)
 
 
-def decode_messages(text: str, dictionary: Dictionary, xml_format: str = DEFAULT_FORMAT,
-                    numbering: str = "step") -> list[tuple[str, str, Message]]:
+def decode_messages(
+    text: str, dictionary: Dictionary, xml_format: str = DEFAULT_FORMAT, numbering: str = "step"
+) -> list[tuple[str, str, Message]]:
     """Return (title, xml, message) for each Diameter message of a Seagull log, in log order."""
     if xml_format not in FORMATS:
         raise ValueError(f"format must be one of {', '.join(FORMATS)}, not {xml_format!r}")
@@ -364,8 +368,9 @@ def decode_messages(text: str, dictionary: Dictionary, xml_format: str = DEFAULT
     return decoded
 
 
-def decode_log(text: str, dictionary: bytes | Dictionary, xml_format: str = DEFAULT_FORMAT,
-               numbering: str = "step") -> list[tuple[str, str]]:
+def decode_log(
+    text: str, dictionary: bytes | Dictionary, xml_format: str = DEFAULT_FORMAT, numbering: str = "step"
+) -> list[tuple[str, str]]:
     """Return (title, xml) for every Diameter message of a Seagull log, in log order.
 
     The dictionary is the bytes of the run's dictionary.xml (or a parsed Dictionary). The title reads
@@ -390,8 +395,12 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Write each Diameter message of a Seagull log to an XML file.")
     parser.add_argument("log", type=Path, help="the Seagull log, for example *.client")
     parser.add_argument("--out", type=Path, help="a new or empty folder; default: LOG-xml next to the log")
-    parser.add_argument("--dictionary", type=Path, default=DEFAULT_DICTIONARY,
-                        help="the Diameter dictionary of the run (default: shared-ddrs/bulk/dictionary.xml)")
+    parser.add_argument(
+        "--dictionary",
+        type=Path,
+        default=DEFAULT_DICTIONARY,
+        help="the Diameter dictionary of the run (default: shared-ddrs/bulk/dictionary.xml)",
+    )
     parser.add_argument("--numbering", choices=NUMBERINGS, default="step")
     parser.add_argument("--format", dest="xml_format", choices=FORMATS, default=DEFAULT_FORMAT)
     args = parser.parse_args(argv)

@@ -30,14 +30,35 @@ FIXTURES = ROOT / "tests" / "fixtures" / "bulk"
 EXAMPLE_BULK = ROOT / "example-tests" / "tests-ddrs" / "shared-ddrs" / "bulk"
 # The normalized USAGE TYPE cells of the seven fixture variants (the former families.USAGE_TYPES table).
 USAGE_KEYS = {
-    "voice", "voicecall", "domesticvoice", "roamingvoice", "voiceroaming",
-    "internationalvoice", "voiceinternational", "intvoice",
-    "domesticvoicemt", "voicemt", "mtvoice", "incomingvoice",
-    "data", "domesticdata", "roamingdata", "dataroaming",
-    "sms", "domesticsms", "smsmo",
+    "voice",
+    "voicecall",
+    "domesticvoice",
+    "roamingvoice",
+    "voiceroaming",
+    "internationalvoice",
+    "voiceinternational",
+    "intvoice",
+    "domesticvoicemt",
+    "voicemt",
+    "mtvoice",
+    "incomingvoice",
+    "data",
+    "domesticdata",
+    "roamingdata",
+    "dataroaming",
+    "sms",
+    "domesticsms",
+    "smsmo",
 }
-VARIANTS = {"voice-domestic", "voice-roaming", "voice-international", "voice-mt",
-            "data-domestic", "data-roaming", "sms"}
+VARIANTS = {
+    "voice-domestic",
+    "voice-roaming",
+    "voice-international",
+    "voice-mt",
+    "data-domestic",
+    "data-roaming",
+    "sms",
+}
 
 
 def copy_bulk(target):
@@ -187,18 +208,22 @@ class CcrSequenceTest(unittest.TestCase):
         self.assertEqual(families.check(catalog, "sms").sequence, ("4",))
 
     def test_two_update_requests_are_read_in_order(self):
-        text = ('<scenario><traffic>'
-                '<send><command name="CCR"><avp name="CC-Request-Type" value="1"></avp></command></send>'
-                '<send><command name="CCR"><avp name="CC-Request-Type" value="2"></avp></command></send>'
-                '<send><command name="CCA"><avp name="CC-Request-Type" value="9"></avp></command></send>'
-                '<send><command name="CCR"><avp name="CC-Request-Type" value="2"></avp></command></send>'
-                '<send><command name="CCR"><avp name="CC-Request-Type" value="3"></avp></command></send>'
-                '</traffic></scenario>')
+        text = (
+            "<scenario><traffic>"
+            '<send><command name="CCR"><avp name="CC-Request-Type" value="1"></avp></command></send>'
+            '<send><command name="CCR"><avp name="CC-Request-Type" value="2"></avp></command></send>'
+            '<send><command name="CCA"><avp name="CC-Request-Type" value="9"></avp></command></send>'
+            '<send><command name="CCR"><avp name="CC-Request-Type" value="2"></avp></command></send>'
+            '<send><command name="CCR"><avp name="CC-Request-Type" value="3"></avp></command></send>'
+            "</traffic></scenario>"
+        )
         self.assertEqual(families.ccr_sequence_of(text), ("1", "2", "2", "3"))
 
     def test_tokens_do_not_break_the_sequence(self):
-        text = ('<scenario><traffic><send><command name="CCR">'
-                '<avp name="CC-Request-Type" value="@@X@@"></avp></command></send></traffic></scenario>')
+        text = (
+            '<scenario><traffic><send><command name="CCR">'
+            '<avp name="CC-Request-Type" value="@@X@@"></avp></command></send></traffic></scenario>'
+        )
         # Every token becomes 0 before parsing, so a token-valued CC-Request-Type reads as "0" (and fails the check).
         self.assertEqual(families.ccr_sequence_of(text), ("0",))
 

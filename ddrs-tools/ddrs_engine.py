@@ -24,7 +24,6 @@ import ipaddress
 import json
 import os
 import re
-import shutil
 import signal
 import socket
 import subprocess
@@ -96,23 +95,38 @@ def read_object(path):
 
 def hook_environment():
     keep = {"PATH", "SYSTEMROOT", "LANG", "LC_ALL", "TMPDIR", "TEMP", "TMP"}
-    env = {key: value for key, value in os.environ.items()
-           if key in keep or key.startswith(HOOK_ENVIRONMENT_PREFIXES)}
+    env = {key: value for key, value in os.environ.items() if key in keep or key.startswith(HOOK_ENVIRONMENT_PREFIXES)}
     env.update(PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1")
     return env
 
 
 def run_hook(run, environment_file, work):
     output = work / "hook-output.json"
-    command = [sys.executable, str(HOOK), "--folder", str(run.scenario.parent), "--params", str(run.params),
-               "--environment", str(environment_file), "--output", str(output)]
+    command = [
+        sys.executable,
+        str(HOOK),
+        "--folder",
+        str(run.scenario.parent),
+        "--params",
+        str(run.params),
+        "--environment",
+        str(environment_file),
+        "--output",
+        str(output),
+    ]
     if run.parameters:
         command += ["--parameters", str(run.parameters)]
     for folder in run.search:
         command += ["--search-dir", str(folder)]
     process = subprocess.run(
-        command, cwd=run.scenario.parent, env=hook_environment(), capture_output=True, text=True,
-        timeout=HOOK_TIMEOUT_SECONDS)
+        command,
+        cwd=run.scenario.parent,
+        env=hook_environment(),
+        capture_output=True,
+        text=True,
+        timeout=HOOK_TIMEOUT_SECONDS,
+        check=False,
+    )
     if process.returncode != 0:
         lines = (process.stderr or "").strip().splitlines()
         raise ValueError(f"{run.folder}/{run.params.name} failed: " + (lines[-1] if lines else "no error output"))
@@ -136,8 +150,9 @@ def resolve_values(run, peer, environment_file, work):
 
     origin_realm = os.environ.get("ORIGIN_REALM") or values.get("ORIGIN_REALM") or peer["DESTINATION_REALM"]
     values["ORIGIN_REALM"] = origin_realm
-    values["ORIGIN_HOST"] = (os.environ.get("ORIGIN_HOST") or values.get("ORIGIN_HOST")
-                             or f"ddrs-ci-{values['RUN_ID'][:12]}.{origin_realm}")
+    values["ORIGIN_HOST"] = (
+        os.environ.get("ORIGIN_HOST") or values.get("ORIGIN_HOST") or f"ddrs-ci-{values['RUN_ID'][:12]}.{origin_realm}"
+    )
     if os.environ.get("ORIGIN_IP"):
         values["ORIGIN_IP_HEX"] = "0001" + ipaddress.IPv4Address(os.environ["ORIGIN_IP"]).packed.hex()
     elif not values.get("ORIGIN_IP_HEX"):
@@ -158,14 +173,33 @@ def execute_steps(run, peer, results, secrets, seagull_timeout):
     allure.add_parameter("steps", str(len(run.steps)))
     allure.start_step(0)
     try:
-        rendered = [ddrs_render.render_step(
-                        config_path=run.config, dictionary_path=run.dictionary, scenario_path=client,
-                        endpoint=peer, template_path=template, values_path=values, csv_path=run.csv)
-                    for client, template, values in run.steps]
-        allure.attach(0, "Diameter endpoint", json.dumps({
-            "host": peer["OCS_HOST"], "port": peer["OCS_PORT"], "transport": "tcp",
-            "destinationHost": peer["DESTINATION_HOST"], "destinationRealm": peer["DESTINATION_REALM"]}),
-            "application/json", "json")
+        rendered = [
+            ddrs_render.render_step(
+                config_path=run.config,
+                dictionary_path=run.dictionary,
+                scenario_path=client,
+                endpoint=peer,
+                template_path=template,
+                values_path=values,
+                csv_path=run.csv,
+            )
+            for client, template, values in run.steps
+        ]
+        allure.attach(
+            0,
+            "Diameter endpoint",
+            json.dumps(
+                {
+                    "host": peer["OCS_HOST"],
+                    "port": peer["OCS_PORT"],
+                    "transport": "tcp",
+                    "destinationHost": peer["DESTINATION_HOST"],
+                    "destinationRealm": peer["DESTINATION_REALM"],
+                }
+            ),
+            "application/json",
+            "json",
+        )
         allure.attach(0, "Steps", "\n".join(client.name for client, _t, _v in run.steps))
         allure.finish_step(0, "passed")
     except Exception as error:
@@ -183,7 +217,9 @@ def execute_steps(run, peer, results, secrets, seagull_timeout):
         try:
             execute_seagull(scenario_rendered, allure, seagull_timeout, step=index)
             if not scenario_rendered.checkpoints:
-                allure.attach(index, "Warning", "No DDRS_ checkpoints in scenario; verdict is the Seagull exit code only")
+                allure.attach(
+                    index, "Warning", "No DDRS_ checkpoints in scenario; verdict is the Seagull exit code only"
+                )
         except SessionFailure as error:
             step_status, step_message = "failed", str(error)
         except Exception as error:
@@ -210,9 +246,13 @@ def execute_run(run, peer, environment_file, results, secrets, seagull_timeout):
         with tempfile.TemporaryDirectory(prefix="ddrs-hook-") as hook_work:
             values, attachments, layer_keys = resolve_values(run, peer, environment_file, Path(hook_work))
         rendered = ddrs_render.render_scope(run.config, run.scenario, run.dictionary, values)
-        for key, label in (("USED_OCTETS", "usage_octets"), ("REQUESTED_OCTETS", "requested_octets"),
-                           ("RATING_GROUP", "rating_group"), ("SUBSCRIBER_ID", "subscriber_id"),
-                           ("USAGE_TYPE", "usage_type")):
+        for key, label in (
+            ("USED_OCTETS", "usage_octets"),
+            ("REQUESTED_OCTETS", "requested_octets"),
+            ("RATING_GROUP", "rating_group"),
+            ("SUBSCRIBER_ID", "subscriber_id"),
+            ("USAGE_TYPE", "usage_type"),
+        ):
             if key in values:
                 allure.add_parameter(label, values[key])
         unused = sorted(layer_keys - rendered.tokens)
@@ -220,10 +260,21 @@ def execute_run(run, peer, environment_file, results, secrets, seagull_timeout):
             allure.attach(0, "Warning", "Parameters not used by templates: " + ", ".join(unused))
         for item in attachments:
             allure.attach(0, item["name"], item["text"], item["type"], item["suffix"])
-        allure.attach(0, "Diameter endpoint", json.dumps({
-            "host": peer["OCS_HOST"], "port": peer["OCS_PORT"], "transport": "tcp",
-            "destinationHost": peer["DESTINATION_HOST"], "destinationRealm": peer["DESTINATION_REALM"]}),
-            "application/json", "json")
+        allure.attach(
+            0,
+            "Diameter endpoint",
+            json.dumps(
+                {
+                    "host": peer["OCS_HOST"],
+                    "port": peer["OCS_PORT"],
+                    "transport": "tcp",
+                    "destinationHost": peer["DESTINATION_HOST"],
+                    "destinationRealm": peer["DESTINATION_REALM"],
+                }
+            ),
+            "application/json",
+            "json",
+        )
         allure.finish_step(0, "passed")
     except Exception as error:
         message = allure.redact(str(error) or type(error).__name__)
@@ -276,14 +327,27 @@ def execute_seagull(rendered, allure, timeout, step=1):
     binary = ddrs_seagull.resolve_binary(os.environ.get("SEAGULL_BINARY"))
     if not binary:
         raise ValueError("Seagull executable is not available in the runner")
-    with tempfile.TemporaryDirectory(prefix="ddrs-seagull-", dir=ddrs_seagull.scratch_root(binary),
-                                      ignore_cleanup_errors=True) as directory:
+    with tempfile.TemporaryDirectory(
+        prefix="ddrs-seagull-", dir=ddrs_seagull.scratch_root(binary), ignore_cleanup_errors=True
+    ) as directory:
         work = Path(directory)
         for name, data in rendered.files.items():
             (work / name).write_bytes(data)
         console = work / "console.log"
-        command = [binary, "-conf", "config.xml", "-dico", "dictionary.xml", "-scen", "scenario.xml",
-                   "-log", "seagull.log", "-notimelog", "-llevel", "ETVU"]
+        command = [
+            binary,
+            "-conf",
+            "config.xml",
+            "-dico",
+            "dictionary.xml",
+            "-scen",
+            "scenario.xml",
+            "-log",
+            "seagull.log",
+            "-notimelog",
+            "-llevel",
+            "ETVU",
+        ]
         trace = None
         try:
             try:
@@ -294,8 +358,11 @@ def execute_seagull(rendered, allure, timeout, step=1):
             log = trace.read_text(encoding="utf-8", errors="replace") if trace else ""
             if exit_code != 0:
                 raise SessionFailure(seagull_failure(exit_code, console, trace, log, rendered.checkpoints))
-            mismatches = [f"{marker} expected {count}, found {log.count(marker)}"
-                          for marker, count in rendered.checkpoints.items() if log.count(marker) != count]
+            mismatches = [
+                f"{marker} expected {count}, found {log.count(marker)}"
+                for marker, count in rendered.checkpoints.items()
+                if log.count(marker) != count
+            ]
             if mismatches:
                 raise SessionFailure("Checkpoint mismatch: " + "; ".join(mismatches))
         finally:
@@ -345,6 +412,7 @@ def seagull_failure(exit_code, console, trace, log, expected):
 def run_bulk(run, peer, document, results, secrets, deadline, seagull_timeout, links):
     """Bulk workbook: uses the same time budget as the Seagull templates (ATP_RUN_TIMEOUT_SECONDS)."""
     import ddrs_bulk  # imported here: needs openpyxl, which only bulk runs require
+
     try:
         return ddrs_bulk.execute(run, peer, document, results, secrets, deadline, seagull_timeout, links)
     except Exception as error:
@@ -353,12 +421,14 @@ def run_bulk(run, peer, document, results, secrets, deadline, seagull_timeout, l
 
 def budget_exhausted(action):
     """Message for a step skipped because ATP_RUN_TIMEOUT_SECONDS ran out, with the way to raise it."""
-    return (f"{action}: the ATP_RUN_TIMEOUT_SECONDS budget is used up. "
-            "To raise it, set a larger value and run again: "
-            "for a local run, set the ATP_RUN_TIMEOUT_SECONDS environment variable before starting "
-            "(default 1800 s); "
-            "in the container, set ATP_RUN_TIMEOUT_SECONDS in app-chart/values.yaml or in EXTRA_VARS "
-            "(default 420 s).")
+    return (
+        f"{action}: the ATP_RUN_TIMEOUT_SECONDS budget is used up. "
+        "To raise it, set a larger value and run again: "
+        "for a local run, set the ATP_RUN_TIMEOUT_SECONDS environment variable before starting "
+        "(default 1800 s); "
+        "in the container, set ATP_RUN_TIMEOUT_SECONDS in app-chart/values.yaml or in EXTRA_VARS "
+        "(default 420 s)."
+    )
 
 
 def broken_run(run, results, secrets, message):
@@ -383,9 +453,11 @@ def run(results_dir=None):
     environment_file = work / ddrs_environment.ENVIRONMENT_FILE
     secrets = []
     try:
-        runs = ddrs_contract.resolve_runs(Path(os.environ.get("PROJECT_DIR") or work),
-                                          ddrs_contract.parse_selection(os.environ.get("TEST_PARAMS", "")),
-                                          os.environ)
+        runs = ddrs_contract.resolve_runs(
+            Path(os.environ.get("PROJECT_DIR") or work),
+            ddrs_contract.parse_selection(os.environ.get("TEST_PARAMS", "")),
+            os.environ,
+        )
         budget = positive_int("ATP_RUN_TIMEOUT_SECONDS", 420)
         seagull_timeout = positive_int("SEAGULL_TIMEOUT_SECONDS", 120, 600)
         document = ddrs_environment.load(environment_file)
@@ -407,8 +479,11 @@ def run(results_dir=None):
         elif scenario.bulk:
             statuses.extend(run_bulk(scenario, peer, document, results, secrets, deadline, seagull_timeout, links))
         elif time.monotonic() >= deadline:
-            statuses.append(broken_run(scenario, results, secrets,
-                                       budget_exhausted("not started: earlier scenarios used the budget")))
+            statuses.append(
+                broken_run(
+                    scenario, results, secrets, budget_exhausted("not started: earlier scenarios used the budget")
+                )
+            )
         else:
             statuses.append(execute_run(scenario, peer, environment_file, results, secrets, seagull_timeout))
     ddrs_allure.write_metadata(results, links)
@@ -419,6 +494,7 @@ def run(results_dir=None):
 
 
 if __name__ == "__main__":
+
     def interrupted(_signum, _frame):
         raise KeyboardInterrupt
 

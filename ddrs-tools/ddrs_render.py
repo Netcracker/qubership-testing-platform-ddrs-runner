@@ -27,16 +27,15 @@ from xml.sax.saxutils import escape
 
 TOKEN = re.compile(r"@@([A-Z][A-Z0-9_]*)@@")
 PARAMETER_NAME = re.compile(r"[A-Z][A-Z0-9_]*")
-EMPTY_DESTINATION_HOST = re.compile(
-    r'^[ \t]*<avp name="Destination-Host" value=""></avp>[ \t]*\n', re.MULTILINE)
+EMPTY_DESTINATION_HOST = re.compile(r'^[ \t]*<avp name="Destination-Host" value=""></avp>[ \t]*\n', re.MULTILINE)
 CHECKPOINT_PREFIX = "DDRS_"
 
 
 @dataclass
 class Rendered:
-    files: dict        # Seagull file name -> bytes
+    files: dict  # Seagull file name -> bytes
     checkpoints: Counter  # DDRS_* marker -> expected count in scenario.xml
-    tokens: set        # tokens used by config and scenario templates
+    tokens: set  # tokens used by config and scenario templates
 
 
 def check_values(values):
@@ -102,8 +101,9 @@ def render_scope(config_path, scenario_path, dictionary_path, values):
         "dictionary.xml": render_xml("dictionary.xml", Path(dictionary_path).read_bytes()),
     }
     scenario_root = ET.fromstring(files["scenario.xml"])
-    return Rendered(files=files, checkpoints=checkpoints(scenario_root),
-                    tokens=tokens(config_text) | tokens(scenario_text))
+    return Rendered(
+        files=files, checkpoints=checkpoints(scenario_root), tokens=tokens(config_text) | tokens(scenario_text)
+    )
 
 
 def read_values_file(path):
@@ -128,8 +128,7 @@ def patch_config(text, host, port, has_csv):
     """
     if not host or re.search(r'[\s;"<>&]', host):
         raise ValueError("ddrs.DIAMETER host cannot be written as a Seagull dest")
-    text, count = re.subn(r'open-args="mode=client;dest=[^"]*"',
-                          f'open-args="mode=client;dest={host}:{port}"', text)
+    text, count = re.subn(r'open-args="mode=client;dest=[^"]*"', f'open-args="mode=client;dest={host}:{port}"', text)
     if count != 1:
         raise ValueError("Client config must define exactly one open-args with mode=client;dest")
     text = re.sub(r'(name="log-stat-file" value=")[^"]*"', r'\g<1>client-stat.csv"', text)
@@ -139,8 +138,9 @@ def patch_config(text, host, port, has_csv):
     return text
 
 
-def render_step(config_path, dictionary_path, scenario_path, endpoint, template_path=None,
-                values_path=None, csv_path=None):
+def render_step(
+    config_path, dictionary_path, scenario_path, endpoint, template_path=None, values_path=None, csv_path=None
+):
     """One step of the generated layout, ready to be written as config.xml, scenario.xml and dictionary.xml.
 
     With template_path, the scenario is rendered from it with the NAME=value pairs of values_path.
@@ -149,14 +149,17 @@ def render_step(config_path, dictionary_path, scenario_path, endpoint, template_
     config_text = Path(config_path).read_bytes().decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
     if template_path:
         values = check_values(read_values_file(values_path) if values_path else {})
-        scenario = render_template(Path(template_path).name,
-                                   Path(template_path).read_bytes().decode("utf-8")
-                                   .replace("\r\n", "\n").replace("\r", "\n"), values)
+        scenario = render_template(
+            Path(template_path).name,
+            Path(template_path).read_bytes().decode("utf-8").replace("\r\n", "\n").replace("\r", "\n"),
+            values,
+        )
     else:
         scenario = render_xml(Path(scenario_path).name, Path(scenario_path).read_bytes())
     files = {
-        "config.xml": _finish("config.xml", patch_config(
-            config_text, endpoint["OCS_HOST"], endpoint["OCS_PORT"], csv_path is not None)),
+        "config.xml": _finish(
+            "config.xml", patch_config(config_text, endpoint["OCS_HOST"], endpoint["OCS_PORT"], csv_path is not None)
+        ),
         "scenario.xml": scenario,
         "dictionary.xml": render_xml("dictionary.xml", Path(dictionary_path).read_bytes()),
     }

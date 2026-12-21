@@ -45,9 +45,15 @@ def golden_rows():
 def load_row(path):
     data = json.loads(path.read_text(encoding="utf-8"))
     return families.Row(
-        timestamp=data["timestamp"], msisdn=data["msisdn"], imsi=data["imsi"], called=data["called"],
-        host=data["host"], port=data["port"], consumption=data["consumption"],
-        rating_group=data["rating_group"])
+        timestamp=data["timestamp"],
+        msisdn=data["msisdn"],
+        imsi=data["imsi"],
+        called=data["called"],
+        host=data["host"],
+        port=data["port"],
+        consumption=data["consumption"],
+        rating_group=data["rating_group"],
+    )
 
 
 class GoldenRenderTest(unittest.TestCase):
@@ -75,8 +81,9 @@ class GoldenRenderTest(unittest.TestCase):
 
     def test_session_id_is_only_masked_difference(self):
         row_json = GOLDEN / "voice-domestic" / "row-a" / "row.json"
-        text = families.render(self.prepared["voice-domestic"], load_row(row_json),
-                               SESSION_ID)["scenario.xml"].decode("utf-8")
+        text = families.render(self.prepared["voice-domestic"], load_row(row_json), SESSION_ID)["scenario.xml"].decode(
+            "utf-8"
+        )
         self.assertIn(f'format="{SESSION_ID}"', text)
 
     def test_ntp_has_no_local_offset(self):
@@ -85,8 +92,7 @@ class GoldenRenderTest(unittest.TestCase):
 
     def test_voice_timeline_and_usage(self):
         t0 = families.ntp_seconds("2026-11-19 23:59:30")
-        self.assertEqual(families.event_timestamps("voice", t0, 125),
-                         (t0, t0 + 62, t0 + 125))
+        self.assertEqual(families.event_timestamps("voice", t0, 125), (t0, t0 + 62, t0 + 125))
         self.assertEqual(families.call_timeout_ms("voice", 125), 125000)
 
     def test_data_octets_split(self):
@@ -99,7 +105,6 @@ class GoldenRenderTest(unittest.TestCase):
 
 
 class DictionaryTest(unittest.TestCase):
-
     def test_dictionaries_are_well_formed_xml(self):
         # The Seagull dictionaries start with a licence comment before the XML declaration,
         # which Seagull accepts and strict XML parsers do not. Strip comments, then parse.

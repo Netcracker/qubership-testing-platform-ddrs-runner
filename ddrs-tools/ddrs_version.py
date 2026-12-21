@@ -48,6 +48,5 @@ def environment_rows(project):
         version = pyz_version(pyz) or "unknown"
         rows["DDRS_Pyz_Version"] = version
         if version != VERSION:
-            print(f"WARNING: {pyz} is version {version}, the runner is {VERSION}; rebuild ddrs.pyz",
-                  file=sys.stderr)
+            print(f"WARNING: {pyz} is version {version}, the runner is {VERSION}; rebuild ddrs.pyz", file=sys.stderr)
     return rows

@@ -18,7 +18,7 @@ import sys
 import tempfile
 import time
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ddrs-tools"))
 
 try:
     import openpyxl  # noqa: F401
+
     HAVE_OPENPYXL = True
 except ImportError:  # system python without the bulk requirements
     HAVE_OPENPYXL = False
@@ -41,10 +42,23 @@ import ddrs_xlsx  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "bulk"
 VOICE_ROW = {
-    "ID": "1", "TC ID": "EXAMPLE_Special_VMO_001", "CALLING NUMBER": "966581109291", "IMSI": "420040414234967",
-    "ACCOUNT NUMBER": "2001563503", "USAGE TYPE": "Voice", "B": "112", "DURATION": "60", "RG": "",
-    "EVENT COST ER": "1", "STATUS": "", "ERROR DESC": "", "SESSION ID": "", "BUCKET": "",
-    "EVENT COST AR": "", "EVENT COST AR (ND)": "", "TC STATUS": "",
+    "ID": "1",
+    "TC ID": "EXAMPLE_Special_VMO_001",
+    "CALLING NUMBER": "966581109291",
+    "IMSI": "420040414234967",
+    "ACCOUNT NUMBER": "2001563503",
+    "USAGE TYPE": "Voice",
+    "B": "112",
+    "DURATION": "60",
+    "RG": "",
+    "EVENT COST ER": "1",
+    "STATUS": "",
+    "ERROR DESC": "",
+    "SESSION ID": "",
+    "BUCKET": "",
+    "EVENT COST AR": "",
+    "EVENT COST AR (ND)": "",
+    "TC STATUS": "",
 }
 PROFILE_V2 = {"version": 2, "session_id_format": "a;{random:4}", "eca": {"timezone": "+03:00"}}
 CATALOG = ddrs_families.load_catalog([FIXTURES])
@@ -120,8 +134,9 @@ class ValidateRowTest(unittest.TestCase):
 
 class JudgeSeagullTest(unittest.TestCase):
     def outcome(self, text, path=True):
-        return ddrs_bulk.SeagullOutcome(exit_code=0, log_text=text, console_text="",
-                                        log_path=Path("x.log") if path else None)
+        return ddrs_bulk.SeagullOutcome(
+            exit_code=0, log_text=text, console_text="", log_path=Path("x.log") if path else None
+        )
 
     def test_no_log_is_broken(self):
         verdict, _ = ddrs_bulk.judge_seagull(self.outcome("", path=False), ("1", "2", "3"))
@@ -138,8 +153,10 @@ class JudgeSeagullTest(unittest.TestCase):
         self.assertIn("4012", message)
 
     def test_sequence_from_the_template_is_the_expected_one(self):
-        text = ("Send [[CCR\n|M| [CC-Request-Type\n|M| ] = [1]\n|M| [Result-Code\n|M|   ] = [2001]\n"
-                "Scenario Traffic passed\n")
+        text = (
+            "Send [[CCR\n|M| [CC-Request-Type\n|M| ] = [1]\n|M| [Result-Code\n|M|   ] = [2001]\n"
+            "Scenario Traffic passed\n"
+        )
         verdict, message = ddrs_bulk.judge_seagull(self.outcome(text), ("1", "2", "3"))
         self.assertEqual(verdict, "failed")
         self.assertIn("expected [1,2,3]", message)
@@ -149,7 +166,6 @@ class JudgeSeagullTest(unittest.TestCase):
 
 class WorkbookRoundTripTest(unittest.TestCase):
     def test_read_and_write_keep_input_and_fill_status(self):
-        import openpyxl
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "in.xlsx"
             book = openpyxl.Workbook()
@@ -164,8 +180,7 @@ class WorkbookRoundTripTest(unittest.TestCase):
             self.assertEqual(workbook.extra_headers, ["NOTE"])
 
             target = Path(tmp) / "out.xlsx"
-            ddrs_xlsx.write_result(source, target, {2: ddrs_xlsx.Outcome(status="Usage Created",
-                                                                          tc_status="PASSED")})
+            ddrs_xlsx.write_result(source, target, {2: ddrs_xlsx.Outcome(status="Usage Created", tc_status="PASSED")})
             result = openpyxl.load_workbook(target).active
             headers = [cell.value for cell in result[1]]
             values = [cell.value for cell in result[2]]
@@ -175,7 +190,6 @@ class WorkbookRoundTripTest(unittest.TestCase):
             self.assertEqual(values[headers.index("B")], "112")
 
     def test_optional_and_output_columns_may_be_absent(self):
-        import openpyxl
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "minimal.xlsx"
             book = openpyxl.Workbook()
@@ -194,12 +208,11 @@ class WorkbookRoundTripTest(unittest.TestCase):
             ddrs_xlsx.write_result(source, target, {2: ddrs_xlsx.Outcome(status="Failed", tc_status="FAILED")})
             result = openpyxl.load_workbook(target).active
             headers = [cell.value for cell in result[1]]
-            self.assertEqual(headers[:len(columns)], columns)
-            self.assertEqual(headers[len(columns):], list(ddrs_xlsx.OUTPUT_HEADERS))
+            self.assertEqual(headers[: len(columns)], columns)
+            self.assertEqual(headers[len(columns) :], list(ddrs_xlsx.OUTPUT_HEADERS))
             self.assertEqual(result.cell(row=2, column=headers.index("STATUS") + 1).value, "Failed")
 
     def test_missing_required_column_is_a_schema_error(self):
-        import openpyxl
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "no-b.xlsx"
             book = openpyxl.Workbook()
@@ -212,9 +225,8 @@ class WorkbookRoundTripTest(unittest.TestCase):
 
 class ProfileTest(unittest.TestCase):
     def write(self, data):
-        handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8")
-        json.dump(data, handle)
-        handle.close()
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump(data, handle)
         return Path(handle.name)
 
     def base(self, **changes):
@@ -237,8 +249,9 @@ class ProfileTest(unittest.TestCase):
 
     def test_version_1_is_rejected_with_the_migration_hint(self):
         with self.assertRaisesRegex(ValueError, 'version 1 is no longer supported.*"eca"'):
-            ddrs_bulk.load_profile(self.write({"version": 1, "timezone": "+03:00",
-                                               "session_id_format": "a;{random:4}"}))
+            ddrs_bulk.load_profile(
+                self.write({"version": 1, "timezone": "+03:00", "session_id_format": "a;{random:4}"})
+            )
 
     def test_eca_timezone_is_required(self):
         with self.assertRaises(ValueError):
@@ -250,33 +263,34 @@ class ProfileTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ddrs_bulk.load_profile(self.write(self.base(timezone="+03:00")))
 
+
 class EventClockTest(unittest.TestCase):
     def clock(self, start, *moments):
         times = iter(moments)
         return ddrs_bulk.EventClock(start, now=lambda: next(times))
 
     def test_offset_is_converted_to_utc(self):
-        moment = datetime(2026, 11, 20, 8, 0, tzinfo=timezone.utc)
+        moment = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
         clock = self.clock("2026-11-17T16:00:00+03:00", moment)
         self.assertEqual(clock.next(), "2026-11-17 13:00:00")
 
     def test_z_suffix_is_utc(self):
-        moment = datetime(2026, 11, 20, 8, 0, tzinfo=timezone.utc)
+        moment = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
         self.assertEqual(self.clock("2026-11-17T13:00:00Z", moment).next(), "2026-11-17 13:00:00")
 
     def test_later_rows_advance_by_the_real_time_elapsed(self):
-        first = datetime(2026, 11, 20, 8, 0, tzinfo=timezone.utc)
-        clock = self.clock("2026-11-17T16:00:00+03:00", first, datetime(2026, 11, 20, 8, 0, 10, tzinfo=timezone.utc))
+        first = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
+        clock = self.clock("2026-11-17T16:00:00+03:00", first, datetime(2026, 11, 20, 8, 0, 10, tzinfo=UTC))
         self.assertEqual(clock.next(), "2026-11-17 13:00:00")
         self.assertEqual(clock.next(), "2026-11-17 13:00:10")
 
     def test_start_without_offset_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "must include an offset"):
-            ddrs_bulk.EventClock("2026-11-17T16:00:00", now=lambda: datetime.now(timezone.utc))
+            ddrs_bulk.EventClock("2026-11-17T16:00:00", now=lambda: datetime.now(UTC))
 
     def test_start_that_is_not_a_time_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "is not a time"):
-            ddrs_bulk.EventClock("yesterday", now=lambda: datetime.now(timezone.utc))
+            ddrs_bulk.EventClock("yesterday", now=lambda: datetime.now(UTC))
 
 
 class ContractBulkScopeTest(unittest.TestCase):
@@ -313,10 +327,17 @@ class ContractBulkScopeTest(unittest.TestCase):
             (root / "Seagull" / "diameter-env" / "bulk-usage").mkdir(parents=True)
             (root / "Seagull" / "diameter-env" / "bulk-usage" / "fre.xlsx").write_bytes(b"x")
             (root / "Seagull" / "shared-ddrs" / "ddrs-profile.json").write_text("{}")
-            run = ddrs_contract._bulk_run(root, "Seagull/diameter-env/bulk-usage",
-                                          "Seagull/diameter-env/bulk-usage/fre.xlsx", {"profile": ""})
-            self.assertEqual(run.bulk.families, (root / "Seagull/diameter-env/shared-ddrs/bulk",
-                                                 root / "Seagull/shared-ddrs/bulk", root / "shared-ddrs/bulk"))
+            run = ddrs_contract._bulk_run(
+                root, "Seagull/diameter-env/bulk-usage", "Seagull/diameter-env/bulk-usage/fre.xlsx", {"profile": ""}
+            )
+            self.assertEqual(
+                run.bulk.families,
+                (
+                    root / "Seagull/diameter-env/shared-ddrs/bulk",
+                    root / "Seagull/shared-ddrs/bulk",
+                    root / "shared-ddrs/bulk",
+                ),
+            )
 
 
 class ExecuteTest(unittest.TestCase):
@@ -328,13 +349,12 @@ class ExecuteTest(unittest.TestCase):
         self.results = self.root / "results"
         self.results.mkdir()
         self.peer = {"OCS_HOST": "127.0.0.1", "OCS_PORT": "3868"}
-        self.now = lambda: datetime(2026, 11, 19, 12, 0, tzinfo=timezone.utc)
+        self.now = lambda: datetime(2026, 11, 19, 12, 0, tzinfo=UTC)
 
     def tearDown(self):
         self.temp.cleanup()
 
     def workbook(self, rows):
-        import openpyxl
         source = self.root / "fre.xlsx"
         book = openpyxl.Workbook()
         sheet = book.active
@@ -345,22 +365,41 @@ class ExecuteTest(unittest.TestCase):
         return source
 
     def run_execute(self, source, families, seagull, eca=None):
-        run = ddrs_contract.Run(folder="usage", scenario=source, config=None, dictionary=None,
-                                params=None, parameters=None,
-                                bulk=ddrs_contract.Bulk(workbook=source, profile=self.profile,
-                                                        families=families))
+        run = ddrs_contract.Run(
+            folder="usage",
+            scenario=source,
+            config=None,
+            dictionary=None,
+            params=None,
+            parameters=None,
+            bulk=ddrs_contract.Bulk(workbook=source, profile=self.profile, families=families),
+        )
         eca = eca or MagicMock()
-        with patch.object(ddrs_bulk.ddrs_allure, "write_cases") as write_cases, \
-                patch.object(ddrs_bulk.ddrs_allure, "publish_workbook"):
-            statuses = ddrs_bulk.execute(run, self.peer, {}, self.results, [], deadline=10**12,
-                                         seagull_timeout=5, links={}, now=self.now,
-                                         sleep=lambda _s: None, eca=eca, seagull=seagull)
+        with (
+            patch.object(ddrs_bulk.ddrs_allure, "write_cases") as write_cases,
+            patch.object(ddrs_bulk.ddrs_allure, "publish_workbook"),
+        ):
+            statuses = ddrs_bulk.execute(
+                run,
+                self.peer,
+                {},
+                self.results,
+                [],
+                deadline=10**12,
+                seagull_timeout=5,
+                links={},
+                now=self.now,
+                sleep=lambda _s: None,
+                eca=eca,
+                seagull=seagull,
+            )
         return statuses, write_cases.call_args[0][3], eca
 
     def test_missing_seagull_log_marks_row_broken_and_never_calls_eca(self):
         source = self.workbook([VOICE_ROW])
-        seagull = MagicMock(return_value=ddrs_bulk.SeagullOutcome(exit_code=1, log_text="",
-                                                                   console_text="", log_path=None))
+        seagull = MagicMock(
+            return_value=ddrs_bulk.SeagullOutcome(exit_code=1, log_text="", console_text="", log_path=None)
+        )
         statuses, _cases, eca = self.run_execute(source, (FIXTURES,), seagull)
         self.assertEqual(statuses, ["broken"])
         eca.query_day.assert_not_called()
@@ -369,12 +408,12 @@ class ExecuteTest(unittest.TestCase):
         bulk = Path(tempfile.mkdtemp(dir=self.root)) / "bulk"
         shutil.copytree(FIXTURES, bulk)
         voice_template = bulk / "voice-domestic" / "scenario.xml.tpl"
-        voice_template.write_text(voice_template.read_text(encoding="utf-8") + "\n@@NOT_A_TOKEN@@",
-                                  encoding="utf-8")
+        voice_template.write_text(voice_template.read_text(encoding="utf-8") + "\n@@NOT_A_TOKEN@@", encoding="utf-8")
         sms_row = dict(VOICE_ROW, **{"USAGE TYPE": "SMS", "DURATION": "", "IMSI": ""})
         source = self.workbook([VOICE_ROW, sms_row])
-        seagull = MagicMock(return_value=ddrs_bulk.SeagullOutcome(exit_code=1, log_text="",
-                                                                   console_text="", log_path=None))
+        seagull = MagicMock(
+            return_value=ddrs_bulk.SeagullOutcome(exit_code=1, log_text="", console_text="", log_path=None)
+        )
         statuses, cases, _eca = self.run_execute(source, (bulk,), seagull)
         self.assertEqual(statuses, ["broken", "broken"])
         self.assertEqual(seagull.call_count, 1)
@@ -420,10 +459,11 @@ class CostCheckFloorTest(unittest.TestCase):
 
     def make_pipeline(self, eca):
         pipeline = ddrs_bulk.Pipeline.__new__(ddrs_bulk.Pipeline)
-        pipeline.profile = SimpleNamespace(eca_offset_hours=3,
-                                           timing={"poll_budget_seconds": 300, "poll_interval_seconds": 10})
+        pipeline.profile = SimpleNamespace(
+            eca_offset_hours=3, timing={"poll_budget_seconds": 300, "poll_interval_seconds": 10}
+        )
         pipeline.eca = eca
-        pipeline.now = lambda: datetime(2026, 11, 19, 12, 0, tzinfo=timezone.utc)
+        pipeline.now = lambda: datetime(2026, 11, 19, 12, 0, tzinfo=UTC)
         pipeline.sleep = MagicMock()
         pipeline.deadline = time.monotonic() - 1  # budget already used up
         return pipeline
@@ -449,8 +489,7 @@ class CostCheckFloorTest(unittest.TestCase):
         state.row.values = {"ACCOUNT NUMBER": "acc"}
         pipeline.states = [state]
 
-        with patch.object(ddrs_bulk, "log"), \
-             patch.object(ddrs_bulk.ddrs_eca, "local_day", return_value="2026-11-19"):
+        with patch.object(ddrs_bulk, "log"), patch.object(ddrs_bulk.ddrs_eca, "local_day", return_value="2026-11-19"):
             pipeline._validate_costs()
 
         pipeline.sleep.assert_any_call(ddrs_bulk.MIN_RATING_WAIT_SECONDS)
@@ -468,7 +507,9 @@ class CaseAttachmentTest(unittest.TestCase):
             return pipeline._case(state)
 
     def test_no_eca_response_attachment(self):
-        names = lambda case: [a["name"] for a in case["attachments"]]
+        def names(case):
+            return [a["name"] for a in case["attachments"]]
+
         for status in ("passed", "failed", "broken"):
             with self.subTest(status=status):
                 self.assertNotIn("ECA response", names(self.case_for(status)))

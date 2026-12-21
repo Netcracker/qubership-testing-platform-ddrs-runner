@@ -32,7 +32,6 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
 from xml.etree import ElementTree as ET
 
 import ddrs_render
@@ -53,14 +52,30 @@ DATA_CCR_T_GAP = 15  # seconds between CCR-I and CCR-T for data usages
 DEFAULT_VOICE_SECONDS = 60
 DEFAULT_DATA_OCTETS = 1048576
 
-OCTET_TOKENS = frozenset({
-    "OCTETS_U_TOTAL", "OCTETS_U_INPUT", "OCTETS_U_OUTPUT",
-    "OCTETS_T_TOTAL", "OCTETS_T_INPUT", "OCTETS_T_OUTPUT",
-})
-COMMON_TOKENS = frozenset({
-    "SESSION_ID", "DESTINATION_HOST", "DESTINATION_PORT", "EVENT_TS_I", "CALL_TIMEOUT_MS",
-    "MSISDN", "CALLING_PARTY", "CALLED_PARTY", "IMSI", "RATING_GROUP",
-})
+OCTET_TOKENS = frozenset(
+    {
+        "OCTETS_U_TOTAL",
+        "OCTETS_U_INPUT",
+        "OCTETS_U_OUTPUT",
+        "OCTETS_T_TOTAL",
+        "OCTETS_T_INPUT",
+        "OCTETS_T_OUTPUT",
+    }
+)
+COMMON_TOKENS = frozenset(
+    {
+        "SESSION_ID",
+        "DESTINATION_HOST",
+        "DESTINATION_PORT",
+        "EVENT_TS_I",
+        "CALL_TIMEOUT_MS",
+        "MSISDN",
+        "CALLING_PARTY",
+        "CALLED_PARTY",
+        "IMSI",
+        "RATING_GROUP",
+    }
+)
 # Tokens the runner computes for each kind. Any other token of a template must come from values.
 KIND_TOKENS = {
     "voice": COMMON_TOKENS | {"EVENT_TS_U", "EVENT_TS_T", "CC_TIME"},
@@ -73,23 +88,24 @@ RUNNER_TOKENS = frozenset().union(*KIND_TOKENS.values())
 @dataclass(frozen=True)
 class Row:
     """One usage row. timestamp is "YYYY-MM-DD HH:MM:SS" in UTC. called may be "" (data, SMS without B)."""
+
     timestamp: str
     msisdn: str
     imsi: str
     called: str
     host: str
     port: int
-    consumption: Optional[int] = None  # seconds for voice, octets for data
-    rating_group: Optional[int] = None
+    consumption: int | None = None  # seconds for voice, octets for data
+    rating_group: int | None = None
 
 
 @dataclass(frozen=True)
 class Variant:
-    name: str                 # "data-domestic"
-    kind: str                 # voice | data | sms
-    mt: bool                  # MT: the B number is the Calling-Party (voice only)
-    folder: Path              # <shared-ddrs>/bulk/<folder>
-    usage_types: tuple        # USAGE TYPE cells of this variant, as written in family.json
+    name: str  # "data-domestic"
+    kind: str  # voice | data | sms
+    mt: bool  # MT: the B number is the Calling-Party (voice only)
+    folder: Path  # <shared-ddrs>/bulk/<folder>
+    usage_types: tuple  # USAGE TYPE cells of this variant, as written in family.json
     values: dict = field(default_factory=dict)  # UPPER_CASE -> constant of the template
 
 
@@ -103,9 +119,9 @@ class CatalogError(ValueError):
 
 @dataclass
 class Catalog:
-    variants: dict            # variant name -> Variant
-    usage: dict               # normalized USAGE TYPE -> variant name
-    bulk_dirs: tuple          # <shared-ddrs>/bulk folders, nearest first (dictionary lookup)
+    variants: dict  # variant name -> Variant
+    usage: dict  # normalized USAGE TYPE -> variant name
+    bulk_dirs: tuple  # <shared-ddrs>/bulk folders, nearest first (dictionary lookup)
 
     def variant_for(self, usage_type):
         """Variant of a USAGE TYPE cell, or None when the cell is not in any family."""
@@ -116,12 +132,13 @@ class Catalog:
 @dataclass(frozen=True)
 class Prepared:
     """A variant whose templates passed check(). Built once per variant by the pipeline."""
+
     variant: Variant
     scenario_tpl: str
     conf_tpl: str
     dictionary: bytes
     tokens: frozenset
-    sequence: tuple           # CC-Request-Type values of the CCR requests in order, e.g. ("1", "2", "3")
+    sequence: tuple  # CC-Request-Type values of the CCR requests in order, e.g. ("1", "2", "3")
 
 
 def normalize_usage(usage_type):
@@ -149,8 +166,9 @@ def load_catalog(bulk_dirs):
             found += 1
             for variant in _read_family(folder, problems):
                 if variant.name in variants:
-                    problems.append(f"variant {variant.name} is defined in {variants[variant.name].folder} "
-                                    f"and {variant.folder}")
+                    problems.append(
+                        f"variant {variant.name} is defined in {variants[variant.name].folder} and {variant.folder}"
+                    )
                     continue
                 variants[variant.name] = variant
                 origin[variant.name] = variant.folder
@@ -158,8 +176,10 @@ def load_catalog(bulk_dirs):
                     key = normalize_usage(usage_type)
                     if key in usage:
                         owner = usage[key]
-                        problems.append(f'USAGE TYPE "{usage_type}" is in variant {owner} '
-                                        f"({origin[owner]}) and variant {variant.name} ({variant.folder})")
+                        problems.append(
+                            f'USAGE TYPE "{usage_type}" is in variant {owner} '
+                            f"({origin[owner]}) and variant {variant.name} ({variant.folder})"
+                        )
                         continue
                     usage[key] = variant.name
     if not found:
@@ -212,19 +232,24 @@ def _read_family(folder, problems):
         for key in sorted(set(spec) - VARIANT_KEYS):
             problems.append(f"{where}: unknown field {key!r}")
         usage_types = spec.get("usage_types")
-        if (not isinstance(usage_types, list) or not usage_types
-                or not all(isinstance(x, str) and x.strip() for x in usage_types)):
+        if (
+            not isinstance(usage_types, list)
+            or not usage_types
+            or not all(isinstance(x, str) and x.strip() for x in usage_types)
+        ):
             problems.append(f'{where}: "usage_types" must be a non-empty list of names')
             continue
         values = spec.get("values", {})
         if not isinstance(values, dict) or not all(
-                ddrs_render.PARAMETER_NAME.fullmatch(k) and isinstance(v, (str, int)) and not isinstance(v, bool)
-                for k, v in values.items()):
+            ddrs_render.PARAMETER_NAME.fullmatch(k) and isinstance(v, (str, int)) and not isinstance(v, bool)
+            for k, v in values.items()
+        ):
             problems.append(f"{where}: values must map UPPER_CASE names to strings or integers")
             continue
         if kind in KINDS:
-            result.append(Variant(name=name, kind=kind, mt=mt, folder=folder,
-                                  usage_types=tuple(usage_types), values=dict(values)))
+            result.append(
+                Variant(name=name, kind=kind, mt=mt, folder=folder, usage_types=tuple(usage_types), values=dict(values))
+            )
     return result
 
 
@@ -252,10 +277,17 @@ def check(catalog, name):
         raise ValueError(f"values of {name}: {error}") from error
     sequence = ccr_sequence_of(scenario_tpl)
     if not sequence or any(step not in CCR_NAMES for step in sequence):
-        raise ValueError(f"CCR requests of {variant.folder} must have CC-Request-Type 1..4, found "
-                         f"[{', '.join(sequence) or 'none'}]")
-    return Prepared(variant=variant, scenario_tpl=scenario_tpl, conf_tpl=conf_tpl,
-                    dictionary=_dictionary(variant, catalog), tokens=tokens, sequence=sequence)
+        raise ValueError(
+            f"CCR requests of {variant.folder} must have CC-Request-Type 1..4, found [{', '.join(sequence) or 'none'}]"
+        )
+    return Prepared(
+        variant=variant,
+        scenario_tpl=scenario_tpl,
+        conf_tpl=conf_tpl,
+        dictionary=_dictionary(variant, catalog),
+        tokens=tokens,
+        sequence=sequence,
+    )
 
 
 def _read_template(path):
@@ -289,8 +321,12 @@ def ccr_sequence_of(scenario_text):
             for command in send.findall("command"):
                 if command.get("name") != "CCR":
                     continue
-                sequence.append(next((avp.get("value", "?") for avp in command.iter("avp")
-                                      if avp.get("name") == "CC-Request-Type"), "?"))
+                sequence.append(
+                    next(
+                        (avp.get("value", "?") for avp in command.iter("avp") if avp.get("name") == "CC-Request-Type"),
+                        "?",
+                    )
+                )
     return tuple(sequence)
 
 
@@ -343,8 +379,12 @@ def octets(total_t):
     """Data CC-Total/Input/Output: CCR-U carries half of the usage, CCR-T the whole of it."""
     total_u = total_t // 2
     return {
-        "OCTETS_U_TOTAL": total_u, "OCTETS_U_INPUT": total_u // 2, "OCTETS_U_OUTPUT": total_u - total_u // 2,
-        "OCTETS_T_TOTAL": total_t, "OCTETS_T_INPUT": total_t // 2, "OCTETS_T_OUTPUT": total_t - total_t // 2,
+        "OCTETS_U_TOTAL": total_u,
+        "OCTETS_U_INPUT": total_u // 2,
+        "OCTETS_U_OUTPUT": total_u - total_u // 2,
+        "OCTETS_T_TOTAL": total_t,
+        "OCTETS_T_INPUT": total_t // 2,
+        "OCTETS_T_OUTPUT": total_t - total_t // 2,
     }
 
 
@@ -362,17 +402,19 @@ def values(variant, row, session_id):
     calling, called = (row.called, row.msisdn) if variant.mt else (row.msisdn, row.called)
 
     result = dict(variant.values)
-    result.update({
-        "SESSION_ID": session_id,
-        "DESTINATION_HOST": row.host,
-        "DESTINATION_PORT": str(row.port),
-        "MSISDN": row.msisdn,
-        "IMSI": row.imsi,
-        "CALLING_PARTY": calling,
-        "CALLED_PARTY": called,
-        "EVENT_TS_I": str(stamps[0]),
-        "CALL_TIMEOUT_MS": str(call_timeout_ms(variant.kind, amount or 0)),
-    })
+    result.update(
+        {
+            "SESSION_ID": session_id,
+            "DESTINATION_HOST": row.host,
+            "DESTINATION_PORT": str(row.port),
+            "MSISDN": row.msisdn,
+            "IMSI": row.imsi,
+            "CALLING_PARTY": calling,
+            "CALLED_PARTY": called,
+            "EVENT_TS_I": str(stamps[0]),
+            "CALL_TIMEOUT_MS": str(call_timeout_ms(variant.kind, amount or 0)),
+        }
+    )
     if variant.kind == "voice":
         result["EVENT_TS_U"] = str(stamps[1])
         result["EVENT_TS_T"] = str(stamps[2])

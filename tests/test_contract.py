@@ -40,21 +40,29 @@ def make_repo(root):
 
 class SelectionTests(unittest.TestCase):
     def test_empty_and_invalid_selections_are_rejected(self):
-        for raw in ("", "{}", "{bad", '{"execution_list":[]}', '{"execution_list":[{"type":"x","name":"a"}]}',
-                    '{"execution_list":[{"type":"scope","name":""}]}',
-                    '{"execution_list":[{"type":"scope","name":"all,lte-smoke"}]}',
-                    '{"execution_list":[{"type":"scope","name":"a,,b"}]}'):
+        for raw in (
+            "",
+            "{}",
+            "{bad",
+            '{"execution_list":[]}',
+            '{"execution_list":[{"type":"x","name":"a"}]}',
+            '{"execution_list":[{"type":"scope","name":""}]}',
+            '{"execution_list":[{"type":"scope","name":"all,lte-smoke"}]}',
+            '{"execution_list":[{"type":"scope","name":"a,,b"}]}',
+        ):
             with self.subTest(raw=raw), self.assertRaises(ValueError):
                 contract.parse_selection(raw)
 
     def test_comma_names_are_split_and_quotes_tolerated(self):
-        self.assertEqual(contract.parse_selection("'{\"execution_list\":[{\"type\":\"scope\","
-                                                  "\"name\":\"lte-smoke, 4g-regression\"}]}'"),
-                         [("scope", "lte-smoke"), ("scope", "4g-regression")])
+        self.assertEqual(
+            contract.parse_selection('\'{"execution_list":[{"type":"scope","name":"lte-smoke, 4g-regression"}]}\''),
+            [("scope", "lte-smoke"), ("scope", "4g-regression")],
+        )
 
     def test_all_is_kept_as_a_single_selection(self):
-        self.assertEqual(contract.parse_selection('{"execution_list":[{"type":"test","name":"all"}]}'),
-                         [("test", "all")])
+        self.assertEqual(
+            contract.parse_selection('{"execution_list":[{"type":"test","name":"all"}]}'), [("test", "all")]
+        )
 
 
 class ResolutionTests(unittest.TestCase):
@@ -73,35 +81,42 @@ class ResolutionTests(unittest.TestCase):
         return [run.label for run in self.resolve(selections, environ)]
 
     def test_scope_runs_the_folder_scenario(self):
-        self.assertEqual(self.labels([("scope", "lte-smoke"), ("scope", "4g-regression")]),
-                         ["lte-smoke/scenario.xml.tpl", "4g-regression/scenario.xml.tpl"])
+        self.assertEqual(
+            self.labels([("scope", "lte-smoke"), ("scope", "4g-regression")]),
+            ["lte-smoke/scenario.xml.tpl", "4g-regression/scenario.xml.tpl"],
+        )
 
     def test_test_runs_the_named_file(self):
-        self.assertEqual(self.labels([("test", "4g-regression/full-scope.xml.tpl")]),
-                         ["4g-regression/full-scope.xml.tpl"])
+        self.assertEqual(
+            self.labels([("test", "4g-regression/full-scope.xml.tpl")]), ["4g-regression/full-scope.xml.tpl"]
+        )
 
     def test_all_scope_and_all_test(self):
-        self.assertEqual(self.labels([("scope", "all")]),
-                         ["4g-regression/scenario.xml.tpl", "lte-smoke/scenario.xml.tpl"])
-        self.assertEqual(self.labels([("test", "all")]),
-                         ["4g-regression/full-scope.xml.tpl", "4g-regression/scenario.xml.tpl",
-                          "lte-smoke/scenario.xml.tpl"])
+        self.assertEqual(
+            self.labels([("scope", "all")]), ["4g-regression/scenario.xml.tpl", "lte-smoke/scenario.xml.tpl"]
+        )
+        self.assertEqual(
+            self.labels([("test", "all")]),
+            ["4g-regression/full-scope.xml.tpl", "4g-regression/scenario.xml.tpl", "lte-smoke/scenario.xml.tpl"],
+        )
 
     def test_duplicates_are_dropped(self):
-        self.assertEqual(self.labels([("scope", "lte-smoke"), ("scope", "lte-smoke")]),
-                         ["lte-smoke/scenario.xml.tpl"])
+        self.assertEqual(self.labels([("scope", "lte-smoke"), ("scope", "lte-smoke")]), ["lte-smoke/scenario.xml.tpl"])
 
     def test_config_and_dictionary_overrides_apply_to_every_run(self):
         write(self.root / "shared" / "config.xml.tpl")
         write(self.root / "shared" / "dict.xml")
-        run = self.resolve([("scope", "lte-smoke")],
-                           {"DDRS_CONFIG": "shared/config.xml.tpl", "DDRS_DICTIONARY": "shared/dict.xml"})[0]
+        run = self.resolve(
+            [("scope", "lte-smoke")], {"DDRS_CONFIG": "shared/config.xml.tpl", "DDRS_DICTIONARY": "shared/dict.xml"}
+        )[0]
         self.assertEqual(run.config, self.root / "shared" / "config.xml.tpl")
         self.assertEqual(run.dictionary, self.root / "shared" / "dict.xml")
 
     def test_missing_files_break_only_their_own_run(self):
-        runs = self.resolve([("test", "lte-smoke/missing.xml.tpl"), ("scope", "nope"), ("scope", "lte-smoke")],
-                            {"DDRS_CONFIG": "shared/absent.tpl"})
+        runs = self.resolve(
+            [("test", "lte-smoke/missing.xml.tpl"), ("scope", "nope"), ("scope", "lte-smoke")],
+            {"DDRS_CONFIG": "shared/absent.tpl"},
+        )
         self.assertEqual(len(runs), 3)
         self.assertIn("Scenario template not found", runs[0].error)
         self.assertIn("Scenario template not found: nope/scenario.xml.tpl", runs[1].error)
@@ -112,8 +127,9 @@ class ResolutionTests(unittest.TestCase):
         write(self.root / "lte-copy" / "scenario.xml.tpl")
         runs = self.resolve([("scope", "lte-copy"), ("scope", "lte-smoke")])
         self.assertEqual(runs[0].label, "lte-copy/scenario.xml.tpl")
-        self.assertEqual(runs[0].error, "Config template not found; checked: lte-copy/config.xml.tpl, "
-                                        "shared-ddrs/config.xml.tpl")
+        self.assertEqual(
+            runs[0].error, "Config template not found; checked: lte-copy/config.xml.tpl, shared-ddrs/config.xml.tpl"
+        )
         self.assertIsNone(runs[1].error)
         self.assertIsNotNone(runs[1].config)
 
@@ -139,12 +155,15 @@ class ResolutionTests(unittest.TestCase):
         run = self.resolve([("scope", scenario)])[0]
         self.assertEqual(run.config, self.root / "scenarios" / "smoke" / "shared-ddrs" / "config.xml.tpl")
         self.assertEqual(run.dictionary, self.root / "scenarios" / "shared-ddrs" / "dictionary.xml")
-        self.assertEqual(run.search, (
-            self.root / scenario,
-            self.root / "scenarios" / "smoke" / "shared-ddrs",
-            self.root / "scenarios" / "shared-ddrs",
-            self.root / "shared-ddrs",
-        ))
+        self.assertEqual(
+            run.search,
+            (
+                self.root / scenario,
+                self.root / "scenarios" / "smoke" / "shared-ddrs",
+                self.root / "scenarios" / "shared-ddrs",
+                self.root / "shared-ddrs",
+            ),
+        )
 
     def test_scenario_folder_file_beats_shared_ddrs(self):
         write(self.root / "shared-ddrs" / "config.xml.tpl")
@@ -155,8 +174,9 @@ class ResolutionTests(unittest.TestCase):
         write(self.root / "shared-ddrs" / "params.py")
         write(self.root / "tools" / "hook.py")
         write(self.root / "tools" / "params.json")
-        run = self.resolve([("scope", "lte-smoke")],
-                           {"DDRS_PARAMS": "tools/hook.py", "DDRS_PARAMETERS": "tools/params.json"})[0]
+        run = self.resolve(
+            [("scope", "lte-smoke")], {"DDRS_PARAMS": "tools/hook.py", "DDRS_PARAMETERS": "tools/params.json"}
+        )[0]
         self.assertEqual(run.params, self.root / "tools" / "hook.py")
         self.assertEqual(run.parameters, self.root / "tools" / "params.json")
 
@@ -167,15 +187,17 @@ class ResolutionTests(unittest.TestCase):
     def test_all_ignores_shared_ddrs(self):
         write(self.root / "shared-ddrs" / "scenario.xml.tpl")
         write(self.root / "shared-ddrs" / "config.xml.tpl")
-        self.assertEqual(self.labels([("scope", "all")]),
-                         ["4g-regression/scenario.xml.tpl", "lte-smoke/scenario.xml.tpl"])
+        self.assertEqual(
+            self.labels([("scope", "all")]), ["4g-regression/scenario.xml.tpl", "lte-smoke/scenario.xml.tpl"]
+        )
 
     def test_nested_scope_path_is_valid_and_found_by_all(self):
         nested = self.root / "scenarios" / "smoke" / "lte-forward"
         for name in ("config.xml.tpl", "dictionary.xml", "scenario.xml.tpl"):
             write(nested / name)
-        self.assertEqual(self.labels([("scope", "scenarios/smoke/lte-forward")]),
-                         ["scenarios/smoke/lte-forward/scenario.xml.tpl"])
+        self.assertEqual(
+            self.labels([("scope", "scenarios/smoke/lte-forward")]), ["scenarios/smoke/lte-forward/scenario.xml.tpl"]
+        )
         self.assertIn("scenarios/smoke/lte-forward/scenario.xml.tpl", self.labels([("scope", "all")]))
 
     def test_test_name_must_name_a_scenario_file_in_a_folder(self):
@@ -184,8 +206,13 @@ class ResolutionTests(unittest.TestCase):
                 self.labels([("test", name)])
 
     def test_path_traversal_and_absolute_paths_are_rejected(self):
-        for selection in [("scope", ".."), ("scope", "../lte-smoke"), ("scope", "/etc"),
-                          ("scope", "lte-smoke\\x"), ("test", "../lte-smoke/scenario.xml.tpl")]:
+        for selection in [
+            ("scope", ".."),
+            ("scope", "../lte-smoke"),
+            ("scope", "/etc"),
+            ("scope", "lte-smoke\\x"),
+            ("test", "../lte-smoke/scenario.xml.tpl"),
+        ]:
             with self.subTest(selection=selection), self.assertRaises(ValueError):
                 self.labels([selection])
 
@@ -200,9 +227,8 @@ class ResolutionTests(unittest.TestCase):
             self.labels([("scope", "linked")])
 
     def test_empty_repository_has_no_runs(self):
-        with tempfile.TemporaryDirectory() as empty:
-            with self.assertRaisesRegex(ValueError, "matched no scenario"):
-                contract.resolve_runs(Path(empty), [("scope", "all")], {})
+        with tempfile.TemporaryDirectory() as empty, self.assertRaisesRegex(ValueError, "matched no scenario"):
+            contract.resolve_runs(Path(empty), [("scope", "all")], {})
 
 
 if __name__ == "__main__":

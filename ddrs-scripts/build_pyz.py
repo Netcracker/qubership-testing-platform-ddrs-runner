@@ -54,7 +54,7 @@ def runtime_modules():
 def version():
     match = VERSION_LINE.search((TOOLS / "ddrs_version.py").read_text(encoding="utf-8"))
     if not match:
-        raise SystemExit("ddrs-tools/ddrs_version.py has no VERSION = \"...\" line")
+        raise SystemExit('ddrs-tools/ddrs_version.py has no VERSION = "..." line')
     return match.group(1)
 
 
@@ -73,8 +73,10 @@ def copy_package(name, destination):
     installed = metadata.version(name)
     pinned = pinned_versions().get(name.lower().replace("_", "-"))
     if pinned is not None and pinned != installed:
-        raise SystemExit(f"{name} {installed} is installed, requirements.txt pins {pinned}: "
-                         f"pip install {name.replace('_', '-')}=={pinned} and build again")
+        raise SystemExit(
+            f"{name} {installed} is installed, requirements.txt pins {pinned}: "
+            f"pip install {name.replace('_', '-')}=={pinned} and build again"
+        )
     module = __import__(name)
     source = Path(module.__file__).parent
     shutil.copytree(source, destination / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
@@ -117,7 +119,7 @@ def build(output, target=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", maxsplit=1)[0])
     parser.add_argument("--out", default=str(ROOT / "dist" / "ddrs.pyz"), help="archive to write")
     parser.add_argument("--target", help="test repository root: also copy to tools/ddrs/ddrs.pyz")
     args = parser.parse_args(argv)

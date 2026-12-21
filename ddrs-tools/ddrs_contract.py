@@ -33,7 +33,6 @@ the family catalog itself is read by ddrs_families.load_catalog, not here.
 
 import json
 import re
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,7 +54,7 @@ NEW_STEP = re.compile(r"\d+-.+\.client\.xml")
 RESERVED_DIRS = {"environment-configuration", SHARED_DIR, "config", "dictionary", NEW_SCENARIO_DIR}
 # Bulk scope: a folder with *.xlsx and no scenario.xml.tpl. One workbook is one test (Allure suite).
 WORKBOOK_SUFFIX = ".xlsx"
-WORKBOOK_LOCK_PREFIX = "~$"   # Excel's lock files are not workbooks
+WORKBOOK_LOCK_PREFIX = "~$"  # Excel's lock files are not workbooks
 PROFILE_FILE = "ddrs-profile.json"
 
 
@@ -65,18 +64,18 @@ class RunError(ValueError):
 
 @dataclass(frozen=True)
 class Run:
-    folder: str                  # repo-relative folder, for example scenarios/smoke/lte-forward
+    folder: str  # repo-relative folder, for example scenarios/smoke/lte-forward
     scenario: Path
     config: Path | None
     dictionary: Path | None
     params: Path | None
     parameters: Path | None
-    search: tuple = ()           # scenario folder first, then existing shared-ddrs folders, nearest first
-    error: str | None = None     # set when this scenario cannot run
+    search: tuple = ()  # scenario folder first, then existing shared-ddrs folders, nearest first
+    error: str | None = None  # set when this scenario cannot run
     # Generated layout only: one (client xml, template or None, values or None) per step, in order.
     steps: tuple = ()
-    csv: Path | None = None      # external-data.csv beside the steps, if the folder has one
-    bulk: "Bulk | None" = None   # set for xlsx workbooks; no Seagull template is rendered by the contract
+    csv: Path | None = None  # external-data.csv beside the steps, if the folder has one
+    bulk: "Bulk | None" = None  # set for xlsx workbooks; no Seagull template is rendered by the contract
 
     @property
     def label(self):
@@ -87,9 +86,9 @@ class Run:
 
 @dataclass(frozen=True)
 class Bulk:
-    workbook: Path               # schema v2 workbook from the test repository
-    profile: Path                # ddrs-profile.json found through the shared-ddrs chain
-    families: tuple = ()         # <shared-ddrs>/bulk folders that exist, nearest first (ddrs_families.load_catalog)
+    workbook: Path  # schema v2 workbook from the test repository
+    profile: Path  # ddrs-profile.json found through the shared-ddrs chain
+    families: tuple = ()  # <shared-ddrs>/bulk folders that exist, nearest first (ddrs_families.load_catalog)
 
 
 def parse_selection(raw):
@@ -212,10 +211,11 @@ def _discover(root, kind):
                     found.extend((folder, f"{folder}/{name}") for name in _workbook_names(child))
             else:
                 for path in sorted(child.iterdir(), key=lambda item: item.name):
-                    if (_is_file(path) and path.name.endswith(SCENARIO_SUFFIX)
-                            and path.name != CONFIG_TEMPLATE):
-                        found.append((folder, f"{folder}/{path.name}"))
-                    elif _is_file(path) and _is_workbook(path.name):
+                    if (
+                        (_is_file(path) and path.name.endswith(SCENARIO_SUFFIX) and path.name != CONFIG_TEMPLATE)
+                        or _is_file(path)
+                        and _is_workbook(path.name)
+                    ):
                         found.append((folder, f"{folder}/{path.name}"))
             walk(child, folder)
 
@@ -239,8 +239,7 @@ def _new_steps(directory):
         template = scenario_dir / (path.name + ".tpl")
         values = scenario_dir / (path.name + ".values")
         has_template = _is_file(template)
-        steps.append((path, template if has_template else None,
-                      values if has_template and _is_file(values) else None))
+        steps.append((path, template if has_template else None, values if has_template and _is_file(values) else None))
     return steps
 
 
@@ -266,8 +265,10 @@ def _new_format_run(root, folder):
         dictionary=dictionary,
         params=None,
         parameters=None,
-        steps=tuple((_checked(root, client), _checked(root, template), _checked(root, values))
-                    for client, template, values in steps),
+        steps=tuple(
+            (_checked(root, client), _checked(root, template), _checked(root, values))
+            for client, template, values in steps
+        ),
         csv=csv if _is_file(csv) else None,
     )
 
@@ -276,8 +277,11 @@ def _workbook_names(directory):
     """Workbook file names directly inside directory (no recursion, no lock files, no symbolic links)."""
     if not directory.is_dir() or directory.is_symlink():
         return []
-    return [path.name for path in sorted(directory.iterdir(), key=lambda item: item.name)
-            if _is_workbook(path.name) and _is_file(path)]
+    return [
+        path.name
+        for path in sorted(directory.iterdir(), key=lambda item: item.name)
+        if _is_workbook(path.name) and _is_file(path)
+    ]
 
 
 def _is_workbook(name):
@@ -291,10 +295,18 @@ def _bulk_run(root, folder, relative, overrides):
         raise RunError(f"Workbook not found: {relative}")
     profile = _pick(root, folder, PROFILE_FILE, overrides["profile"], "Bulk profile", required=True)
     # Families are the shared-ddrs/bulk folders of the chain, nearest first. Their absence is reported by load_catalog.
-    families = tuple(path for path in (_safe_path(root, f"{name}/bulk") for name in _search_names(folder)[1:])
-                     if path.is_dir())
-    return Run(folder=folder, scenario=workbook, config=None, dictionary=None, params=None, parameters=None,
-               bulk=Bulk(workbook=workbook, profile=profile, families=families))
+    families = tuple(
+        path for path in (_safe_path(root, f"{name}/bulk") for name in _search_names(folder)[1:]) if path.is_dir()
+    )
+    return Run(
+        folder=folder,
+        scenario=workbook,
+        config=None,
+        dictionary=None,
+        params=None,
+        parameters=None,
+        bulk=Bulk(workbook=workbook, profile=profile, families=families),
+    )
 
 
 def _run(root, folder, scenario_relative, overrides, kind):
@@ -306,8 +318,7 @@ def _run(root, folder, scenario_relative, overrides, kind):
         if kind == "scope" and _new_steps(_safe_path(root, folder)):
             return _new_format_run(root, folder)
         raise RunError(f"Scenario template not found: {scenario_relative}")
-    search = tuple(path for path in (_safe_path(root, name) for name in _search_names(folder))
-                   if path.is_dir())
+    search = tuple(path for path in (_safe_path(root, name) for name in _search_names(folder)) if path.is_dir())
     return Run(
         folder=folder,
         scenario=scenario,
@@ -353,8 +364,7 @@ def _is_file(path):
 
 def _safe_path(root, relative):
     """Reject absolute paths, '..', backslashes, drive letters and symbolic links."""
-    if (not relative or relative.startswith("/") or "\\" in relative
-            or re.match(r"^[A-Za-z]:", relative)):
+    if not relative or relative.startswith("/") or "\\" in relative or re.match(r"^[A-Za-z]:", relative):
         raise ValueError(f"Invalid repository path: {relative!r}")
     parts = relative.split("/")
     if any(part in ("", ".", "..") for part in parts):

@@ -46,7 +46,7 @@ import subprocess
 import tempfile
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
@@ -61,8 +61,12 @@ import ddrs_xlsx
 
 PROFILE_FILE = "ddrs-profile.json"
 PROFILE_KEYS = {"version", "session_id_format", "eca", "timing"}
-TIMING_DEFAULTS = {"pause_seconds": 1, "rating_wait_seconds": 120,
-                   "poll_budget_seconds": 300, "poll_interval_seconds": 10}
+TIMING_DEFAULTS = {
+    "pause_seconds": 1,
+    "rating_wait_seconds": 120,
+    "poll_budget_seconds": 300,
+    "poll_interval_seconds": 10,
+}
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 ZONE = re.compile(r"[+-]\d{2}:00")
 DIGITS = re.compile(r"\d+")
@@ -75,12 +79,13 @@ STATUS_FAILED = "Failed"
 STATUS_BROKEN = "Broken"
 V1_PROFILE_MESSAGE = (
     'ddrs-profile.json version 1 is no longer supported: move "scenarios" to '
-    'shared-ddrs/bulk/<family>/family.json and "timezone" to "eca": {"timezone": "+03:00"}')
+    'shared-ddrs/bulk/<family>/family.json and "timezone" to "eca": {"timezone": "+03:00"}'
+)
 
 
 @dataclass(frozen=True)
 class Profile:
-    eca_offset_hours: int         # zone of the ECA server: the poll windows and the day grouping
+    eca_offset_hours: int  # zone of the ECA server: the poll windows and the day grouping
     session_format: str
     timing: dict
 
@@ -115,8 +120,9 @@ def load_profile(path):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"{PROFILE_FILE}: timing.{key} must be a whole number of seconds")
         timing[key] = value
-    return Profile(eca_offset_hours=int(zone[1:3]) * (1 if zone[0] == "+" else -1),
-                   session_format=session, timing=timing)
+    return Profile(
+        eca_offset_hours=int(zone[1:3]) * (1 if zone[0] == "+" else -1), session_format=session, timing=timing
+    )
 
 
 def parse_event_time(text):
@@ -127,11 +133,12 @@ def parse_event_time(text):
     try:
         moment = datetime.fromisoformat(value)
     except ValueError as error:
-        raise ValueError(f'DDRS_EVENT_TIME "{text}" is not a time: use ISO 8601 with an offset, '
-                         f"e.g. 2026-11-17T16:00:00+03:00") from error
+        raise ValueError(
+            f'DDRS_EVENT_TIME "{text}" is not a time: use ISO 8601 with an offset, e.g. 2026-11-17T16:00:00+03:00'
+        ) from error
     if moment.tzinfo is None:
         raise ValueError("DDRS_EVENT_TIME must include an offset, e.g. 2026-11-17T16:00:00+03:00")
-    return moment.astimezone(timezone.utc)
+    return moment.astimezone(UTC)
 
 
 class EventClock:
@@ -160,26 +167,38 @@ class SeagullOutcome:
     exit_code: int
     log_text: str
     console_text: str
-    log_path: Path = None
+    log_path: Path | None = None
 
 
 def run_seagull(binary, work, timeout):
     """One Seagull session in work (conf.client.xml, dictionary.xml, scenario.xml, logs/)."""
     (work / "logs").mkdir(exist_ok=True)
     console = work / "console.log"
-    command = [binary, "-conf", "conf.client.xml", "-dico", "dictionary.xml", "-scen", "scenario.xml",
-               "-log", "logs/usage", "-llevel", "A"]
+    command = [
+        binary,
+        "-conf",
+        "conf.client.xml",
+        "-dico",
+        "dictionary.xml",
+        "-scen",
+        "scenario.xml",
+        "-log",
+        "logs/usage",
+        "-llevel",
+        "A",
+    ]
     try:
         code = ddrs_seagull.launch(command, work, console, timeout)
-    except subprocess.TimeoutExpired:
-        raise BrokenRow(f"Seagull session exceeded {timeout} seconds")
+    except subprocess.TimeoutExpired as error:
+        raise BrokenRow(f"Seagull session exceeded {timeout} seconds") from error
     logs = sorted((p for p in (work / "logs").glob("usage*") if p.is_file()), key=lambda p: p.stat().st_mtime)
     log = logs[-1] if logs else None
     return SeagullOutcome(
         exit_code=code,
         log_text=log.read_text(encoding="utf-8", errors="replace") if log else "",
         console_text=console.read_text(encoding="utf-8", errors="replace"),
-        log_path=log)
+        log_path=log,
+    )
 
 
 class BrokenRow(RuntimeError):
@@ -192,7 +211,7 @@ def ccr_sequence(text):
     for index, line in enumerate(lines):
         if "Send [[CCR" not in line:
             continue
-        block = "\n".join(lines[index:index + 140])
+        block = "\n".join(lines[index : index + 140])
         match = re.search(r"\[CC-Request-Type\s*\r?\n[^\]]*\]\s*=\s*\[(\d+)\]", block)
         types.append(match.group(1) if match else "?")
     return types
@@ -220,7 +239,7 @@ def error_messages(text):
             continue
         payload = []
         opened = False
-        for current in lines[index + 1:]:
+        for current in lines[index + 1 :]:
             if not opened:
                 if re.search(r"\]\s*=\s*\[", current):
                     opened = True
@@ -302,7 +321,7 @@ def money_text(value):
 def money_matches(expected, charged):
     """AR = ER on scaled integers, so rounding in the sheet cannot turn a mismatch into a pass."""
     try:
-        er = (Decimal(expected) * 1000000).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        er = (Decimal(expected) * 1000000).quantize(Decimal(1), rounding=ROUND_HALF_UP)
         return er == Decimal(charged)
     except (InvalidOperation, ValueError):
         return False
@@ -375,7 +394,7 @@ class RowState:
     attachments: list = field(default_factory=list)
     params: dict = field(default_factory=dict)
     status: str = "passed"
-    message: str = None
+    message: str | None = None
     outcome: ddrs_xlsx.Outcome = field(default_factory=ddrs_xlsx.Outcome)
     pending: bool = False
     expected: str = ""
@@ -409,9 +428,27 @@ def report_create(state):
 
 
 class Pipeline:
-    def __init__(self, run, workbook, profile, catalog, peer, eca, results, secrets, work, deadline,
-                 seagull_binary, seagull_timeout, clock, now, sleep, seagull=None,
-                 dry_run=False, result_dir=None):
+    def __init__(
+        self,
+        run,
+        workbook,
+        profile,
+        catalog,
+        peer,
+        eca,
+        results,
+        secrets,
+        work,
+        deadline,
+        seagull_binary,
+        seagull_timeout,
+        clock,
+        now,
+        sleep,
+        seagull=None,
+        dry_run=False,
+        result_dir=None,
+    ):
         self.run = run
         self.workbook = workbook
         self.profile = profile
@@ -431,8 +468,8 @@ class Pipeline:
         self.states = []
         self.links = {}
         self.seagull_runs = 0
-        self.dry_run = dry_run            # render every usage, send nothing, write no result workbook
-        self.result_dir = result_dir      # local runs: the result workbook is also copied here (next to the input)
+        self.dry_run = dry_run  # render every usage, send nothing, write no result workbook
+        self.result_dir = result_dir  # local runs: the result workbook is also copied here (next to the input)
         self.prepared = {}
         self.prepare_errors = {}
 
@@ -443,7 +480,8 @@ class Pipeline:
         rows = self.workbook.rows
         variants = [self.catalog.variant_for(row.values["USAGE TYPE"]) for row in rows]
         self.prepared, self.prepare_errors = prepare_families(
-            self.catalog, [variant.name for variant in variants if variant is not None])
+            self.catalog, [variant.name for variant in variants if variant is not None]
+        )
         for row, variant in zip(rows, variants):
             state = RowState(row=row, scenario=variant.name if variant else "")
             self.states.append(state)
@@ -469,15 +507,29 @@ class Pipeline:
         rg = int(v["RG"]) if DIGITS.fullmatch(v["RG"]) else None
         consumption = None if prepared.variant.kind == "sms" else int(v["DURATION"])
         row = ddrs_families.Row(
-            timestamp=state.timestamp, msisdn=v["CALLING NUMBER"], imsi=v["IMSI"], called=v["B"],
-            host=self.peer["OCS_HOST"], port=int(self.peer["OCS_PORT"]),
-            consumption=consumption, rating_group=rg)
+            timestamp=state.timestamp,
+            msisdn=v["CALLING NUMBER"],
+            imsi=v["IMSI"],
+            called=v["B"],
+            host=self.peer["OCS_HOST"],
+            port=int(self.peer["OCS_PORT"]),
+            consumption=consumption,
+            rating_group=rg,
+        )
         state.session_id = ddrs_families.expand_session_id(
-            self.profile.session_format, lambda n: "".join(str(random.randrange(10)) for _ in range(n)))
-        state.params.update({"scenario": state.scenario, "usage_type": v["USAGE TYPE"],
-                             "calling_number": v["CALLING NUMBER"], "account": v["ACCOUNT NUMBER"],
-                             "session_id": state.session_id, "event_timestamp": state.timestamp,
-                             "expected_er": state.expected})
+            self.profile.session_format, lambda n: "".join(str(random.randrange(10)) for _ in range(n))
+        )
+        state.params.update(
+            {
+                "scenario": state.scenario,
+                "usage_type": v["USAGE TYPE"],
+                "calling_number": v["CALLING NUMBER"],
+                "account": v["ACCOUNT NUMBER"],
+                "session_id": state.session_id,
+                "event_timestamp": state.timestamp,
+                "expected_er": state.expected,
+            }
+        )
         try:
             files = ddrs_families.render(prepared, row, state.session_id)
         except ValueError as error:
@@ -498,8 +550,10 @@ class Pipeline:
         if self.seagull_runs:
             # Pause between usages so the OCS releases the previous peer entry (see bulk-runner.js).
             self.sleep(self.profile.timing["pause_seconds"])
-        log(f"> row {state.row.number}  {state.scenario}  calling={state.row.values['CALLING NUMBER']}  "
-            f"called={state.row.values['B']}  ts={state.timestamp}")
+        log(
+            f"> row {state.row.number}  {state.scenario}  calling={state.row.values['CALLING NUMBER']}  "
+            f"called={state.row.values['B']}  ts={state.timestamp}"
+        )
         attempts = 0
         while True:
             self.seagull_runs += 1
@@ -544,8 +598,7 @@ class Pipeline:
         pending = [s for s in self.states if s.pending]
         if not pending:
             return
-        wait = min(self.profile.timing["rating_wait_seconds"],
-                   max(MIN_RATING_WAIT_SECONDS, self.budget_left()))
+        wait = min(self.profile.timing["rating_wait_seconds"], max(MIN_RATING_WAIT_SECONDS, self.budget_left()))
         log(f"--- Waiting {wait}s for the OCS to rate {len(pending)} usage(s) ---")
         self.sleep(wait)
         groups = {}
@@ -571,8 +624,9 @@ class Pipeline:
                     if event is not None:
                         resolved[id(state)] = event
             if last.ok:
-                log(f"> ECA account {account}, {day}: {len(last.events)} event(s), "
-                    f"matched {len(resolved)}/{len(items)}")
+                log(
+                    f"> ECA account {account}, {day}: {len(last.events)} event(s), matched {len(resolved)}/{len(items)}"
+                )
             else:
                 log(f"! ECA account {account}, {day}: {last.fault}")
             missing = [s for s in items if id(s) not in resolved]
@@ -589,12 +643,17 @@ class Pipeline:
                 state.outcome.status = STATUS_CREATED
                 state.outcome.session_id = state.session_id
             elif self.budget_left() <= 0:
-                state.broken(STEP_COST, ddrs_engine.budget_exhausted("not checked in ECA: usage was created, cost was not read"))
+                state.broken(
+                    STEP_COST, ddrs_engine.budget_exhausted("not checked in ECA: usage was created, cost was not read")
+                )
                 state.outcome.status = STATUS_CREATED
                 state.outcome.session_id = state.session_id
             else:
-                state.failed(STEP_COST, f"no costed event in ECA for Session-Id {state.session_id} "
-                                        f"(account {account}, {len(last.events)} event(s) that day)")
+                state.failed(
+                    STEP_COST,
+                    f"no costed event in ECA for Session-Id {state.session_id} "
+                    f"(account {account}, {len(last.events)} event(s) that day)",
+                )
                 state.outcome.status = STATUS_CREATED
                 state.outcome.session_id = state.session_id
 
@@ -608,8 +667,9 @@ class Pipeline:
             return
         state.outcome.cost_ar = money_text(charged)
         state.outcome.cost_ar_nd = money_text(event["preDiscountedCostMny"]) if event["preDiscountedCostMny"] else ""
-        state.params.update({"cost_ar": state.outcome.cost_ar, "cost_ar_nd": state.outcome.cost_ar_nd,
-                             "bucket": state.outcome.bucket})
+        state.params.update(
+            {"cost_ar": state.outcome.cost_ar, "cost_ar_nd": state.outcome.cost_ar_nd, "bucket": state.outcome.bucket}
+        )
         if money_matches(state.expected, charged):
             state.step(STEP_COST, "passed", f"ER={state.expected} AR={state.outcome.cost_ar}")
             state.outcome.tc_status = "PASSED"
@@ -625,13 +685,19 @@ class Pipeline:
         if self.dry_run:
             log(f"=== bulk {self.workbook.path.name} (dry run): rows {len(self.states)}, nothing sent")
         else:
-            counts = {name: sum(1 for s in self.states if s.outcome.status == name)
-                      for name in (STATUS_CREATED, STATUS_FAILED, STATUS_BROKEN)}
-            log(f"=== bulk {self.workbook.path.name}: rows {len(self.states)}, "
-                f"Usage Created {counts[STATUS_CREATED]}, Failed {counts[STATUS_FAILED]}, Broken {counts[STATUS_BROKEN]}")
+            counts = {
+                name: sum(1 for s in self.states if s.outcome.status == name)
+                for name in (STATUS_CREATED, STATUS_FAILED, STATUS_BROKEN)
+            }
+            log(
+                f"=== bulk {self.workbook.path.name}: rows {len(self.states)}, "
+                f"Usage Created {counts[STATUS_CREATED]}, Failed {counts[STATUS_FAILED]}, "
+                f"Broken {counts[STATUS_BROKEN]}"
+            )
             result = self.work / f"{self.workbook.path.stem}.result.xlsx"
-            ddrs_xlsx.write_result(self.workbook.path, result,
-                                   {state.row.number: state.outcome for state in self.states})
+            ddrs_xlsx.write_result(
+                self.workbook.path, result, {state.row.number: state.outcome for state in self.states}
+            )
             if self.result_dir is not None:
                 self.result_dir.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(result, self.result_dir / result.name)
@@ -648,26 +714,58 @@ class Pipeline:
         for number, item in enumerate(items, start=1):
             path = self.work / f"attachment-{state.row.number}-{number}.{item['suffix']}"
             path.write_text(item["text"], encoding="utf-8")
-            attachments.append({"name": item["name"], "file": path, "suffix": item["suffix"], "type": item["type"],
-                            "step": item["step"]})
+            attachments.append(
+                {
+                    "name": item["name"],
+                    "file": path,
+                    "suffix": item["suffix"],
+                    "type": item["type"],
+                    "step": item["step"],
+                }
+            )
         tc = state.row.values["TC ID"] or state.row.values["ID"] or str(state.row.number)
-        return {"id": f"row-{state.row.number}", "name": f"Row {state.row.number}: {tc}",
-                "status": state.status, "message": state.message,
-                "parameters": {k: str(v) for k, v in state.params.items() if v not in (None, "")},
-                "steps": state.steps, "attachments": attachments}
+        return {
+            "id": f"row-{state.row.number}",
+            "name": f"Row {state.row.number}: {tc}",
+            "status": state.status,
+            "message": state.message,
+            "parameters": {k: str(v) for k, v in state.params.items() if v not in (None, "")},
+            "steps": state.steps,
+            "attachments": attachments,
+        }
 
 
 def _broken_suite(run, results, secrets, message):
     """A workbook-level failure: one broken case explains it, nothing is sent."""
-    case = {"id": "workbook", "name": "Workbook", "status": "broken", "message": message,
-            "parameters": {}, "steps": [{"name": "Read workbook", "status": "broken", "message": message}],
-            "attachments": []}
+    case = {
+        "id": "workbook",
+        "name": "Workbook",
+        "status": "broken",
+        "message": message,
+        "parameters": {},
+        "steps": [{"name": "Read workbook", "status": "broken", "message": message}],
+        "attachments": [],
+    }
     ddrs_allure.write_cases(run, results, secrets, [case], None, "")
     return ["broken"]
 
 
-def execute(run, peer, document, results, secrets, deadline, seagull_timeout, links=None,
-            now=None, sleep=time.sleep, eca=None, seagull=None, dry_run=False, result_dir=None):
+def execute(
+    run,
+    peer,
+    document,
+    results,
+    secrets,
+    deadline,
+    seagull_timeout,
+    links=None,
+    now=None,
+    sleep=time.sleep,
+    eca=None,
+    seagull=None,
+    dry_run=False,
+    result_dir=None,
+):
     """Run one bulk workbook (run.bulk) and return one status per row, for the exit code.
 
     dry_run: render and validate every row, start no Seagull and call no ECA (ddrs.pyz run --dry-run).
@@ -683,8 +781,9 @@ def execute(run, peer, document, results, secrets, deadline, seagull_timeout, li
     try:
         workbook = ddrs_xlsx.read(run.bulk.workbook)
     except ddrs_xlsx.SchemaError as error:
-        return _broken_suite(workbook_run, results, secrets,
-                             "Workbook does not match schema v2: " + "; ".join(error.messages))
+        return _broken_suite(
+            workbook_run, results, secrets, "Workbook does not match schema v2: " + "; ".join(error.messages)
+        )
     except Exception as error:  # unreadable file
         return _broken_suite(workbook_run, results, secrets, f"Workbook could not be read: {error}")
     try:
@@ -698,19 +797,39 @@ def execute(run, peer, document, results, secrets, deadline, seagull_timeout, li
         try:
             connection = ddrs_environment.connection(document, "ddrs", "ECA")
             eca = ddrs_eca.EcaClient(
-                ddrs_environment.required(connection, "host"), ddrs_environment.required(connection, "port"),
-                ddrs_environment.required(connection, "username"), ddrs_environment.required(connection, "password"),
-                offset_hours=profile.eca_offset_hours)
+                ddrs_environment.required(connection, "host"),
+                ddrs_environment.required(connection, "port"),
+                ddrs_environment.required(connection, "username"),
+                ddrs_environment.required(connection, "password"),
+                offset_hours=profile.eca_offset_hours,
+            )
         except ValueError as error:
-            return _broken_suite(workbook_run, results, secrets,
-                                 f"cost validation needs ECA, and it is not configured: {error}")
-    clock = EventClock(os.environ.get("DDRS_EVENT_TIME", ""), now or (lambda: datetime.now(timezone.utc)))
+            return _broken_suite(
+                workbook_run, results, secrets, f"cost validation needs ECA, and it is not configured: {error}"
+            )
+    clock = EventClock(os.environ.get("DDRS_EVENT_TIME", ""), now or (lambda: datetime.now(UTC)))
     work = Path(tempfile.mkdtemp(prefix="ddrs-bulk-", dir=ddrs_seagull.scratch_root(binary)))
     try:
-        pipeline = Pipeline(workbook_run, workbook, profile, catalog, peer, eca, results, secrets, work,
-                            deadline, binary, seagull_timeout, clock,
-                            now or (lambda: datetime.now(timezone.utc)), sleep, seagull,
-                            dry_run=dry_run, result_dir=Path(result_dir) if result_dir else None)
+        pipeline = Pipeline(
+            workbook_run,
+            workbook,
+            profile,
+            catalog,
+            peer,
+            eca,
+            results,
+            secrets,
+            work,
+            deadline,
+            binary,
+            seagull_timeout,
+            clock,
+            now or (lambda: datetime.now(UTC)),
+            sleep,
+            seagull,
+            dry_run=dry_run,
+            result_dir=Path(result_dir) if result_dir else None,
+        )
         statuses = pipeline.execute()
         if links is not None:
             links.update(pipeline.links)

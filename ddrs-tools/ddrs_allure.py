@@ -38,8 +38,8 @@ def redact_text(text, secrets):
     alternatives = "|".join(re.escape(value) for value in values)
     return re.sub(_TOKEN_BEFORE + "(?:" + alternatives + ")" + _TOKEN_AFTER, "[REDACTED]", text)
 
-STEP_NAMES = ("Step 1: Resolve parameters and render templates",
-              "Step 2: Run Seagull session")
+
+STEP_NAMES = ("Step 1: Resolve parameters and render templates", "Step 2: Run Seagull session")
 
 
 DEBUG_ENV = "DEBUG_DDRS_MODE"
@@ -71,20 +71,35 @@ class AllureResult:
             name = f"{run.folder} / {case['name']}"
             stem = case["id"]
         self.result = {
-            "uuid": str(uuid.uuid4()), "name": name,
+            "uuid": str(uuid.uuid4()),
+            "name": name,
             "fullName": f"ddrs.{run.folder.replace('/', '.')}.{stem}",
             "testCaseId": _sha(name),
             "historyId": _sha(name + ":" + environment),
-            "start": now(), "stage": "running", "status": "broken", "attachments": [],
+            "start": now(),
+            "stage": "running",
+            "status": "broken",
+            "attachments": [],
             "parameters": [],
-            "labels": [{"name": label, "value": value} for label, value in [
-                ("parentSuite", "DDRS"), ("suite", run.folder), ("subSuite", stem),
-                ("framework", "seagull"), ("language", "python"), ("severity", "critical"),
-                ("host", socket.gethostname()), ("thread", str(os.getpid())),
-                ("tag", run.folder),
-            ] if case is None or label != "subSuite"],  # script cases sit directly under the folder suite
-            "steps": [{"name": name, "status": "skipped", "stage": "pending", "attachments": []}
-                      for name in (step_names or STEP_NAMES)],
+            "labels": [
+                {"name": label, "value": value}
+                for label, value in [
+                    ("parentSuite", "DDRS"),
+                    ("suite", run.folder),
+                    ("subSuite", stem),
+                    ("framework", "seagull"),
+                    ("language", "python"),
+                    ("severity", "critical"),
+                    ("host", socket.gethostname()),
+                    ("thread", str(os.getpid())),
+                    ("tag", run.folder),
+                ]
+                if case is None or label != "subSuite"
+            ],  # script cases sit directly under the folder suite
+            "steps": [
+                {"name": name, "status": "skipped", "stage": "pending", "attachments": []}
+                for name in (step_names or STEP_NAMES)
+            ],
         }
 
     def redact(self, value):
@@ -176,10 +191,15 @@ def write_metadata(directory, extra=None):
     )
     environment.update(versions)
     (directory / "environment.properties").write_text(
-        "\n".join(f"{key}={value.replace(chr(10), ' ').replace(chr(13), ' ')}"
-                  for key, value in environment.items()) + "\n", encoding="utf-8")
-    executor = {"name": os.environ.get("TRIGGER_AUTHOR", "Atlas"),
-                "type": "gitlab", "buildName": os.environ.get("BUILD_TAG", "DDRS scenarios")}
+        "\n".join(f"{key}={value.replace(chr(10), ' ').replace(chr(13), ' ')}" for key, value in environment.items())
+        + "\n",
+        encoding="utf-8",
+    )
+    executor = {
+        "name": os.environ.get("TRIGGER_AUTHOR", "Atlas"),
+        "type": "gitlab",
+        "buildName": os.environ.get("BUILD_TAG", "DDRS scenarios"),
+    }
     build_url = os.environ.get("CI_PIPELINE_URL") or os.environ.get("BUILD_URL")
     if build_url:
         executor["buildUrl"] = build_url
@@ -192,9 +212,17 @@ def broken_result(directory, message, secrets=()):
     directory.mkdir(parents=True, exist_ok=True)
     message = redact_text(message, secrets)
     stamp = now()
-    result = {"uuid": str(uuid.uuid4()), "name": "DDRS runner setup", "fullName": "ddrs.runner.setup",
-              "status": "broken", "stage": "finished", "start": stamp, "stop": stamp,
-              "statusDetails": {"message": message}, "labels": [{"name": "framework", "value": "seagull"}]}
+    result = {
+        "uuid": str(uuid.uuid4()),
+        "name": "DDRS runner setup",
+        "fullName": "ddrs.runner.setup",
+        "status": "broken",
+        "stage": "finished",
+        "start": stamp,
+        "stop": stamp,
+        "statusDetails": {"message": message},
+        "labels": [{"name": "framework", "value": "seagull"}],
+    }
     (directory / f"{result['uuid']}-result.json").write_text(json.dumps(result), encoding="utf-8")
 
 
