@@ -1,0 +1,14 @@
+# Only runner implementation files belong in the image build context.
+**
+!Dockerfile
+!entrypoint.sh
+!seagull.sh
+!seagull_launch.py
+!requirements.txt
+!ddrs-tools/
+!ddrs-tools/**
+# The contract catalog: ddrs_catalog.py reads ../contract/ddrs-external-contract.json at import time.
+!contract/
+!contract/ddrs-external-contract.json
+!scripts/
+!ddrs-test-runner.sh

@@ -1,0 +1,24 @@
+{
+  "kind": "data",
+  "mt": false,
+  "variants": {
+    "data-domestic": {
+      "usage_types": ["Data", "Domestic Data"],
+      "values": {
+        "USER_LOCATION_INFO": "0x8224f040520024f04003760188",
+        "MCC_MNC": "42004",
+        "SGSN_ADDRESS": "0x000154176200",
+        "RATING_GROUP": "10"
+      }
+    },
+    "data-roaming": {
+      "usage_types": ["Roaming Data", "Data Roaming"],
+      "values": {
+        "USER_LOCATION_INFO": "0x8204f470520004f47003760188",
+        "MCC_MNC": "40407",
+        "SGSN_ADDRESS": "0x000155734060",
+        "RATING_GROUP": "35"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "sms",
+  "mt": false,
+  "variants": {
+    "sms": {
+      "usage_types": ["SMS", "Domestic SMS", "SMS MO"],
+      "values": {
+        "USER_NAME": "OCSAC",
+        "SERVICE_PARAMETER_VALUE": "1735"
+      }
+    }
+  }
+}
