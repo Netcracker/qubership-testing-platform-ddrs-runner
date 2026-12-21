@@ -1,0 +1,32 @@
+[MASTER]
+jobs=0
+
+[FORMAT]
+max-line-length=120
+
+[MESSAGES CONTROL]
+# import-error: the linter image does not have the project dependencies.
+# Docstring and design-size checks (too-many-*, too-few-public-methods) are not enforced for this codebase;
+# the tools are small command-line modules with plain dataclasses and test classes.
+disable=import-error,
+        missing-module-docstring,
+        missing-class-docstring,
+        missing-function-docstring,
+        too-many-arguments,
+        too-many-positional-arguments,
+        too-many-locals,
+        too-many-branches,
+        too-many-statements,
+        too-many-return-statements,
+        too-many-instance-attributes,
+        too-many-public-methods,
+        too-few-public-methods,
+        duplicate-code,
+        cyclic-import,
+        import-outside-toplevel,
+        wrong-import-position,
+        protected-access,
+        consider-using-with,
+        unused-argument,
+        broad-exception-caught,
+        redefined-outer-name

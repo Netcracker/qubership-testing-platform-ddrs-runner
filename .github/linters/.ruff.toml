@@ -1,0 +1,14 @@
+# The super-linter defaults (line length 120, E203 ignored) so that ruff and Black agree with each other.
+cache-dir = "/tmp/.ruff_cache"
+line-length = 120
+
+[lint]
+ignore = [
+    "E203",
+    # The "# noqa: E402" markers after the sys.path setup in tests are read by flake8 and pylint, not by ruff.
+    "RUF100",
+    # The engine reports any failure of a step as a "broken" result, so it catches Exception on purpose.
+    "BLE001",
+    # Callers handle ValueError for a malformed configuration or hook result; TypeError would bypass them.
+    "TRY004",
+]
