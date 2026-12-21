@@ -65,9 +65,9 @@ that they deem inappropriate, threatening, offensive, or harmful.
 ## Reporting
 
 If you believe you’re experiencing unacceptable behavior that will not be tolerated as outlined above,
-please report to `opensourcegroup@netcracker.com`. All complaints will be reviewed and investigated and will result in a response
-that is deemed necessary and appropriate to the circumstances. The project team is obligated to maintain confidentiality
-with regard to the reporter of an incident.
+please report to `opensourcegroup@netcracker.com`. All complaints will be reviewed and investigated and will result in
+a response that is deemed necessary and appropriate to the circumstances. The project team is obligated to maintain
+confidentiality with regard to the reporter of an incident.
 
 Please also report if you observe a potentially dangerous situation, someone in distress, or violations of these guidelines,
 even if the situation is not happening to you.
