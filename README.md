@@ -217,7 +217,7 @@ The CCR sequence is read from the template: the `CC-Request-Type` values of the 
 - Row checks: `USAGE TYPE` must match a family variant; `ACCOUNT NUMBER` is digits only; `CALLING NUMBER` is not empty (any characters); `EVENT COST ER` is a number. Depending on the template: `B` is not empty when the template uses it (any characters); `IMSI` is digits when the template uses it; `DURATION` is an integer above zero for voice and data; `RG` is digits when the template uses `RATING_GROUP`, and may be empty when the variant has a default. An invalid row is broken and is not sent to the OCS.
 - To create an empty workbook with the schema: `python ddrs.pyz xlsx-template <file.xlsx>`. To check the whole repository without sending anything: `python ddrs.pyz validate <workbook.xlsx | folder>`.
 
-Full contract (verdicts, Allure layout, known gaps): [docs/bulk-pipeline.md](docs/bulk-pipeline.md).
+Verdicts and the Allure layout: see [Verdicts and Allure](#verdicts-and-allure).
 
 ### Local bulk run (`ddrs.pyz`)
 
