@@ -1,2 +1,15 @@
-/logs/*
-!/logs/.gitkeep
+/seagull/logs/*
+!/seagull/logs/.gitkeep
+/cassette/
+/results/
+/helm-templates/
+*.tgz
+__pycache__/
+.pytest_cache/
+allure-results
+.idea
+input-check
+email-notification-generated
+docker-compose.yaml
+logs.txt
+mylocaltest.sh

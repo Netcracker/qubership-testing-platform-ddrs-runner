@@ -1,7 +1,7 @@
 {
   "components": [
     {
-      "name": "seagull",
+      "name": "qubership-testing-platform-ddrs-runner",
       "file": "./Dockerfile",
       "context": "."
     }

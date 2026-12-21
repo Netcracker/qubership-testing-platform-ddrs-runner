@@ -1,15 +1,14 @@
-# qubership-testing-platform-ddrs-runner
+# Seagull Docker image
 
-## Seagull Docker image
-
-This repository builds [Seagull](https://gull.sourceforge.net/), a multi-protocol traffic generator, into a Docker
+This directory of [qubership-testing-platform-ddrs-runner](../README.md) builds [Seagull](https://gull.sourceforge.net/), a multi-protocol traffic generator, into a Docker
 image. Use it to send Diameter traffic (for example Credit-Control requests) to an online charging system (OCS), or to
 run a stand-in OCS for a client that you test. The image contains Seagull 1.8.3 built from the patched
 [codeghar/Seagull](https://github.com/codeghar/Seagull) sources on Ubuntu 18.04. It runs on Ubuntu 24.04 and is about
 87 MB.
 
 Seagull itself has not been developed since 2013. Read [the decisions behind this setup](docs/adr/) before you rely on
-it for anything but a test environment.
+it for anything but a test environment. Run every command in this document from the `seagull` directory of the
+repository.
 
 ## Requirements
 
@@ -19,7 +18,7 @@ it for anything but a test environment.
 ### Docker on Windows
 
 The `docker` command in this setup exists only inside WSL; Windows itself has no Docker installed. In PowerShell, prefix
-each command in this document with `wsl` and run it from the repository root. `wsl` starts in the same directory, which
+each command in this document with `wsl` and run it from the `seagull` directory. `wsl` starts in the same directory, which
 WSL sees as `/mnt/c/...`:
 
 ```powershell
@@ -110,7 +109,7 @@ docker compose run --rm seagull
 ```
 
 The shell starts in `/opt/seagull/diameter-env/run`. The container user is `seagull` (UID 1000). Compose mounts two
-directories of the repository root; it creates them on the first run if they do not exist:
+directories of the `seagull` directory; it creates them on the first run if they do not exist:
 
 | Host directory | In the container | Holds |
 | --- | --- | --- |
