@@ -89,9 +89,13 @@ For `config.xml.tpl`, `dictionary.xml`, `params.py` and `parameters.json`, the f
 
 1. Global override: `DDRS_CONFIG`, `DDRS_DICTIONARY`, `DDRS_PARAMS`, `DDRS_PARAMETERS` (repo-relative paths).
 2. The scenario's own folder.
-3. `shared-ddrs/` beside it, then `shared-ddrs/` in each higher folder, up to the repository root. For `scenarios/smoke/lte-forward` the order is `scenarios/smoke/lte-forward/`, `scenarios/smoke/shared-ddrs/`, `scenarios/shared-ddrs/`, `shared-ddrs/`.
+3. `shared-ddrs/` beside it, then `shared-ddrs/` in each higher folder, up to the repository root. For
+   `scenarios/smoke/lte-forward` the order is `scenarios/smoke/lte-forward/`, `scenarios/smoke/shared-ddrs/`,
+   `scenarios/shared-ddrs/`, `shared-ddrs/`.
 
-If `config.xml.tpl` or `dictionary.xml` is not found, only that scenario is broken, and the message lists the paths checked. A shared `params.py` can read sibling files with `ctx.read()`, which searches the same folders. The `shared-ddrs/` folders are skipped by `all`.
+If `config.xml.tpl` or `dictionary.xml` is not found, only that scenario is broken, and the message lists the paths
+checked. A shared `params.py` can read sibling files with `ctx.read()`, which searches the same folders. The
+`shared-ddrs/` folders are skipped by `all`.
 
 ## Selecting scenarios (`TEST_PARAMS`)
 
@@ -139,7 +143,8 @@ A bulk test repository provides four kinds of input. The runner has no built-in 
 
 #### `ddrs-profile.json`
 
-The runner searches `shared-ddrs/` from the workbook folder up to the repository root (nearest first). `DDRS_PROFILE` overrides the search with a repository-relative path.
+The runner searches `shared-ddrs/` from the workbook folder up to the repository root (nearest first). `DDRS_PROFILE`
+overrides the search with a repository-relative path.
 
 ```json
 {
@@ -157,11 +162,13 @@ The runner searches `shared-ddrs/` from the workbook folder up to the repository
 | `eca.timezone` | Yes | `+HH:00` or `-HH:00` (ECA server time zone). Zone names such as `Asia/Riyadh` are not supported. It sets the ECA query window and groups rows by day |
 | `timing` | No | Whole seconds, zero or more. Keys: `pause_seconds` (pause between usages, default 1), `rating_wait_seconds` (wait for the OCS to rate usages, default 120), `poll_budget_seconds` (maximum ECA polling per account and day, default 300), `poll_interval_seconds` (pause between ECA polls, default 10) |
 
-Unknown fields at any level are errors. The profile layout is marked as a draft in `ddrs_bulk.py`: the timing defaults may change without a contract version.
+Unknown fields at any level are errors. The profile layout is marked as a draft in `ddrs_bulk.py`: the timing defaults
+may change without a contract version.
 
 #### `family.json`
 
-A family is one folder under `shared-ddrs/bulk/` that contains `family.json`. The folder name is free. Each family can have several variants that share one template.
+A family is one folder under `shared-ddrs/bulk/` that contains `family.json`. The folder name is free. Each family can
+have several variants that share one template.
 
 ```json
 {
@@ -190,9 +197,12 @@ A family is one folder under `shared-ddrs/bulk/` that contains `family.json`. Th
 | `variants.*.usage_types` | Yes, not empty | Values of the workbook column `USAGE TYPE`. Compared ignoring case, spaces, `-` and `_`. Unique across all variants |
 | `variants.*.values` | No | `UPPER_CASE` name to string or integer: constants for the template. They cannot reuse runner token names, except `RATING_GROUP`, which is the default when the row's `RG` is empty |
 
-A family with a bad `family.json` (invalid JSON, unknown field, duplicate usage type or variant name) makes the whole workbook broken, because the runner cannot tell which rows belong to it. A family whose template fails the check breaks only its own rows.
+A family with a bad `family.json` (invalid JSON, unknown field, duplicate usage type or variant name) makes the whole
+workbook broken, because the runner cannot tell which rows belong to it. A family whose template fails the check breaks
+only its own rows.
 
-**Templates and tokens.** The runner fills these tokens for each row. A `@@TOKEN@@` that is neither in this list nor in the variant's `values` is a template error.
+**Templates and tokens.** The runner fills these tokens for each row. A `@@TOKEN@@` that is neither in this list nor in
+the variant's `values` is a template error.
 
 | Token | Source | Kinds |
 | --- | --- | --- |
@@ -206,16 +216,24 @@ A family with a bad `family.json` (invalid JSON, unknown field, duplicate usage 
 | `IMSI` | `IMSI` | all |
 | `RATING_GROUP` | `RG`, otherwise `values.RATING_GROUP` | all |
 
-The CCR sequence is read from the template: the `CC-Request-Type` values of the `CCR` commands, in order. Voice and data templates send `1,2,3` (CCR-I, CCR-U, CCR-T); SMS sends `4` (CCR-E). The Seagull log must match this sequence.
+The CCR sequence is read from the template: the `CC-Request-Type` values of the `CCR` commands, in order. Voice and data
+templates send `1,2,3` (CCR-I, CCR-U, CCR-T); SMS sends `4` (CCR-E). The Seagull log must match this sequence.
 
 #### Workbook columns
 
 - First sheet, header in row 1, canonical column names, no duplicates.
-- **Required:** `TC ID`, `CALLING NUMBER`, `ACCOUNT NUMBER`, `USAGE TYPE`, `EVENT COST ER`, `B`, `IMSI`, `RG`, `DURATION`. A missing one is a schema error and the workbook is broken.
+- **Required:** `TC ID`, `CALLING NUMBER`, `ACCOUNT NUMBER`, `USAGE TYPE`, `EVENT COST ER`, `B`, `IMSI`, `RG`,
+  `DURATION`. A missing one is a schema error and the workbook is broken.
 - **Optional:** `ID`, `EVENT TYPE`, `DIRECTION`, `A`. The runner does not read them.
-- **Output:** `STATUS`, `ERROR DESC`, `SESSION ID`, `BUCKET`, `EVENT COST AR`, `EVENT COST AR (ND)`, `TC STATUS`. They may be absent; the runner appends them to the result.
-- Row checks: `USAGE TYPE` must match a family variant; `ACCOUNT NUMBER` is digits only; `CALLING NUMBER` is not empty (any characters); `EVENT COST ER` is a number. Depending on the template: `B` is not empty when the template uses it (any characters); `IMSI` is digits when the template uses it; `DURATION` is an integer above zero for voice and data; `RG` is digits when the template uses `RATING_GROUP`, and may be empty when the variant has a default. An invalid row is broken and is not sent to the OCS.
-- To create an empty workbook with the schema: `python ddrs.pyz xlsx-template <file.xlsx>`. To check the whole repository without sending anything: `python ddrs.pyz validate <workbook.xlsx | folder>`.
+- **Output:** `STATUS`, `ERROR DESC`, `SESSION ID`, `BUCKET`, `EVENT COST AR`, `EVENT COST AR (ND)`, `TC STATUS`. They
+  may be absent; the runner appends them to the result.
+- Row checks: `USAGE TYPE` must match a family variant; `ACCOUNT NUMBER` is digits only; `CALLING NUMBER` is not empty
+  (any characters); `EVENT COST ER` is a number. Depending on the template: `B` is not empty when the template uses it
+  (any characters); `IMSI` is digits when the template uses it; `DURATION` is an integer above zero for voice and data;
+  `RG` is digits when the template uses `RATING_GROUP`, and may be empty when the variant has a default. An invalid row
+  is broken and is not sent to the OCS.
+- To create an empty workbook with the schema: `python ddrs.pyz xlsx-template <file.xlsx>`. To check the whole
+  repository without sending anything: `python ddrs.pyz validate <workbook.xlsx | folder>`.
 
 Verdicts and the Allure layout: see [Verdicts and Allure](#verdicts-and-allure).
 
@@ -233,7 +251,9 @@ python ddrs.pyz --version
 - `--dry-run` renders every row and sends nothing. The result is not written next to the input.
 - The Seagull binary comes from `--seagull` or `SEAGULL_BINARY`.
 - The run budget is 1800 s unless `ATP_RUN_TIMEOUT_SECONDS` is set.
-- On Windows, Seagull needs a real console, otherwise the rows break with `Fatal: Keyboard`. From `cmd`/PowerShell the console is inherited. From Git Bash, an IDE terminal or a pipe (stdin is not a console) Seagull is started through `cmd.exe` in its own windowless console. `SEAGULL_CONSOLE=inherit|hidden|window` forces a mode.
+- On Windows, Seagull needs a real console, otherwise the rows break with `Fatal: Keyboard`. From `cmd`/PowerShell the
+  console is inherited. From Git Bash, an IDE terminal or a pipe (stdin is not a console) Seagull is started through
+  `cmd.exe` in its own windowless console. `SEAGULL_CONSOLE=inherit|hidden|window` forces a mode.
 - `ddrs.pyz` runs bulk workbooks only. Template scenarios need the container runner.
 
 ## Environment
@@ -250,14 +270,16 @@ asks for through `ctx.connection()`.
 
 Lowest to highest priority:
 
-1. Built-ins: `RUN_ID`, `CHARGING_ID_HEX`, `EVENT_TIMESTAMP`, and default `ORIGIN_HOST`, `ORIGIN_REALM`, `ORIGIN_IP_HEX`.
+1. Built-ins: `RUN_ID`, `CHARGING_ID_HEX`, `EVENT_TIMESTAMP`, and default `ORIGIN_HOST`, `ORIGIN_REALM`,
+   `ORIGIN_IP_HEX`.
 2. `parameters.json` of the scenario (own folder, then `shared-ddrs/`).
 3. The hook's returned dict.
 4. Environment overrides `ORIGIN_HOST`, `ORIGIN_REALM`, `ORIGIN_IP`.
 5. Endpoint from the environment: `OCS_HOST`, `OCS_PORT`, `DESTINATION_REALM`, `DESTINATION_HOST`.
 
 Values are XML-escaped. Control characters, `@@` and `$(` are rejected. A parameter that no template
-uses is reported as a warning in the step. Bulk workbooks do not use this layer; they take values from the family and the row.
+uses is reported as a warning in the step. Bulk workbooks do not use this layer; they take values from the family and
+the row.
 
 ## Verdicts and Allure
 
@@ -265,7 +287,8 @@ uses is reported as a warning in the step. Bulk workbooks do not use this layer;
   `environment.properties` and one `executor.json`.
 - Each result has two steps: parameters and rendering, then the Seagull session.
 - A scenario passes when Seagull exits with 0 and each `<log format="DDRS_...">` checkpoint in the
-  scenario appears exactly as often as it is declared. A scenario with no checkpoints gets a warning and uses the exit code only.
+  scenario appears exactly as often as it is declared. A scenario with no checkpoints gets a warning and uses the exit
+  code only.
 - `failed`: Seagull exit code is non-zero, the session timed out, or a checkpoint count is wrong.
 - `broken`: setup, hook, template or infrastructure errors. Runs that were not started because the total
   time budget was used are also broken. The message names the variable and says how to raise it.
