@@ -69,5 +69,6 @@ ENV ALLURE_RESULTS_DIR=/results/allure-results \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+
 USER 1007:1007
 ENTRYPOINT ["/opt/ddrs-runner/entrypoint.sh"]
