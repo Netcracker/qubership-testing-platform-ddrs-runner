@@ -122,6 +122,14 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(run.csv.name, "external-data.csv")
         self.assertEqual(run.steps[0][1:], (None, None))
 
+    def test_unpadded_step_numbers_keep_the_declared_order(self):
+        make_case(self.root, "scenarios/case", steps=("2-voice-steps-b", "10-voice-steps-a"))
+        run = self.resolve([("scope", "scenarios/case")])[0]
+        self.assertEqual(
+            [step[0].name for step in run.steps],
+            ["2-voice-steps-b.client.xml", "10-voice-steps-a.client.xml"],
+        )
+
     def test_template_and_values_are_paired_per_step(self):
         make_case(self.root, "gen", template=True)
         step = self.resolve([("scope", "gen")])[0].steps[0]
