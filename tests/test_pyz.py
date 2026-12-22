@@ -172,6 +172,7 @@ class LaunchTest(unittest.TestCase):
     def test_interrupt_arriving_before_popen_is_forwarded(self):
         handlers = {}
         child = MagicMock()
+        child.poll.return_value = None  # a process that has just started is running
 
         def popen(command, **kwargs):
             # The signal arrives here, between the handler installation and Popen returning.
