@@ -189,6 +189,11 @@ class CheckTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CC_TIME"):
             self.check()
 
+    def test_template_saved_with_a_bom_is_read(self):
+        path = self.bulk / "voice-domestic" / "scenario.xml.tpl"
+        path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+        self.check()
+
     def test_values_that_repeat_a_runner_token_are_an_error(self):
         document = json.loads((self.bulk / "voice-domestic" / "family.json").read_text(encoding="utf-8"))
         document["variants"]["voice-domestic"]["values"]["SESSION_ID"] = "x"

@@ -191,6 +191,16 @@ class RenderTests(unittest.TestCase):
             with self.subTest(host=host), self.assertRaises(ValueError):
                 ddrs_render.patch_config(CONFIG, host, "3868", True)
 
+    def test_port_that_is_not_an_integer_is_rejected(self):
+        for port in ("", "3868.0", "https"):
+            with self.subTest(port=port), self.assertRaises(ValueError):
+                ddrs_render.patch_config(CONFIG, "192.0.2.7", port, True)
+
+    def test_host_with_re_syntax_is_taken_literally(self):
+        # A function replacement takes host and port literally; a bad escape must not raise re.error.
+        out = ddrs_render.patch_config(CONFIG, r"a\b", "3868", True)
+        self.assertIn('open-args="mode=client;dest=a\\b:3868"', out)
+
     def test_plain_step_is_written_as_three_or_four_files(self):
         out = self.render(csv_path=self.dir / "empty.values")
         self.assertEqual(set(out.files), {"config.xml", "scenario.xml", "dictionary.xml", "external-data.csv"})

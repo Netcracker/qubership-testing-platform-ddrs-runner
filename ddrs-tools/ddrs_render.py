@@ -93,8 +93,10 @@ def checkpoints(root):
 
 def render_scope(config_path, scenario_path, dictionary_path, values):
     values = check_values(values)
-    config_text = Path(config_path).read_text(encoding="utf-8")
-    scenario_text = Path(scenario_path).read_text(encoding="utf-8")
+    # utf-8-sig, like the family template readers: a user-supplied template saved with a BOM must
+    # not fail as "XML or text declaration not at start of entity".
+    config_text = Path(config_path).read_text(encoding="utf-8-sig")
+    scenario_text = Path(scenario_path).read_text(encoding="utf-8-sig")
     files = {
         "config.xml": render_template("config.xml.tpl", config_text, values),
         "scenario.xml": render_template("scenario.xml.tpl", scenario_text, values),
@@ -124,11 +126,19 @@ def patch_config(text, host, port, has_csv):
     """Point a generated client config at the runner's OCS and at files of the temporary directory.
 
     Only the peer address, the statistics file and the external data file change. Origin and
-    Destination AVPs in the scenario stay as they were generated.
+    Destination AVPs in the scenario stay as they were generated. host is rejected when it cannot be
+    written into the XML attribute; port must be an integer.
     """
     if not host or re.search(r'[\s;"<>&]', host):
         raise ValueError("ddrs.DIAMETER host cannot be written as a Seagull dest")
-    text, count = re.subn(r'open-args="mode=client;dest=[^"]*"', f'open-args="mode=client;dest={host}:{port}"', text)
+    try:
+        port = int(str(port))
+    except ValueError:
+        raise ValueError(f"ddrs.DIAMETER port {port!r} cannot be written as a Seagull dest") from None
+    dest = f"mode=client;dest={host}:{port}"
+    # A function replacement takes the attribute value literally, so no backslash or \g sequence in
+    # host or port is read as a replacement template.
+    text, count = re.subn(r'open-args="mode=client;dest=[^"]*"', lambda match: f'open-args="{dest}"', text)
     if count != 1:
         raise ValueError("Client config must define exactly one open-args with mode=client;dest")
     text = re.sub(r'(name="log-stat-file" value=")[^"]*"', r'\g<1>client-stat.csv"', text)

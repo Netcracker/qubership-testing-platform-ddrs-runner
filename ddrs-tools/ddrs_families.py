@@ -293,7 +293,9 @@ def check(catalog, name):
 def _read_template(path):
     if not path.is_file():
         raise ValueError(f"template not found: {path}")
-    return path.read_bytes().decode("utf-8")
+    # utf-8-sig, like the other config readers: a template saved with a BOM must not fail as
+    # "XML or text declaration not at start of entity".
+    return path.read_bytes().decode("utf-8-sig")
 
 
 def _dictionary(variant, catalog):

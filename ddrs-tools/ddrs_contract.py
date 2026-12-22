@@ -310,7 +310,6 @@ def _bulk_run(root, folder, relative, overrides):
 
 
 def _run(root, folder, scenario_relative, overrides, kind):
-    print(f"Selected scenaris: {scenario_relative}")
     if scenario_relative.endswith(WORKBOOK_SUFFIX):
         return _bulk_run(root, folder, scenario_relative, overrides)
     scenario = _safe_path(root, scenario_relative)
