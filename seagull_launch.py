@@ -42,6 +42,10 @@ def launch(command):
         environment = dict(os.environ)
         environment["LD_LIBRARY_PATH"] = "/opt/seagull/lib:/opt/seagull/bin"
         child = subprocess.Popen(command, stdin=child_fd, env=environment)  # pylint: disable=consider-using-with
+        if interrupted and child.poll() is None:
+            # A signal that arrived between signal.signal() and Popen set the flag but could not be
+            # delivered; forward it now so the child does not outlive the request to stop.
+            child.send_signal(interrupted)
         result = child.wait()
         return 128 + interrupted if interrupted else (result if result >= 0 else 128 - result)
     finally:

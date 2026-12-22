@@ -1,11 +1,16 @@
-# The super-linter defaults (line length 120, E203 ignored) so that ruff and Black agree with each other.
+# super-linter runs plain "ruff check", whose default select covers E4/E7/E9/F. line-length (E501)
+# and E203 therefore take effect only under a wider select, where they keep ruff agreeing with
+# .python-black and .flake8; the RUF100 entry matters only for an invocation that selects RUF100
+# without E4.
 cache-dir = "/tmp/.ruff_cache"
 line-length = 120
 
 [lint]
 ignore = [
     "E203",
-    # The "# noqa: E402" markers after the sys.path setup in tests are read by flake8 and pylint, not by ruff.
+    # The "# noqa: E402" markers after the sys.path setup in tests are honored by ruff (E402 is in
+    # the default select) and by flake8. pylint does not honor "# noqa"; .python-lint disables
+    # wrong-import-position globally for it.
     "RUF100",
     # The engine reports any failure of a step as a "broken" result, so it catches Exception on purpose.
     "BLE001",

@@ -65,7 +65,10 @@ class Context:
 def _read_object(path):
     if not path.is_file():
         return {}
-    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{path.name} is not valid JSON: {error}") from error
     if not isinstance(data, dict):
         raise ValueError(f"{path.name} must contain a JSON object")
     return data

@@ -95,7 +95,7 @@ def load_profile(path):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except ValueError as error:
-        raise ValueError(f"{PROFILE_FILE} is not valid JSON") from error
+        raise ValueError(f"{PROFILE_FILE} is not valid JSON: {error}") from error
     if isinstance(data, dict) and data.get("version") == 1:
         raise ValueError(V1_PROFILE_MESSAGE)
     if not isinstance(data, dict) or data.get("version") != 2:
@@ -267,6 +267,11 @@ def judge_seagull(outcome, expected):
     """
     expected = list(expected)
     if outcome.log_path is None:
+        # Seagull died before it created a usage log, so the console output holds the reason.
+        if "Fatal: Keyboard" in outcome.console_text:
+            return "broken", "Seagull needs a real console (Fatal: Keyboard)"
+        if re.search(r"Unable to open (log )?file", outcome.console_text):
+            return "broken", "Seagull could not open its log file"
         return "broken", f"no log produced (exit {outcome.exit_code})"
     text = outcome.log_text
     if "Fatal: Keyboard" in text:
@@ -575,6 +580,12 @@ class Pipeline:
             # Nothing was sent (no CCR), so the usage does not exist yet: retry after a longer pause.
             log(f"  row {state.row.number}: OCS still holds the previous peer (5012), retry in {delay}s")
             self.sleep(delay)
+        if verdict == "failed" and peer_conflict(outcome):
+            # judge_seagull sees the last outcome's 5012 and reports "OCS rejected"; peer_conflict
+            # means no CCR was ever sent, so the usage does not exist: an infrastructure condition,
+            # i.e. broken, whether the retries ran out or the budget cut them short.
+            verdict = "broken"
+            message = "OCS still holds the previous peer (Result-Code 5012)"
         if attempts > 1:
             message = f"{message} (after {attempts} attempts)"
         if outcome.log_text:
@@ -582,6 +593,9 @@ class Pipeline:
             # Every message decoded (requests and answers), so the report shows the answers readably.
             for title, xml in ddrs_decode.decode_log(outcome.log_text, prepared.dictionary):
                 state.attach(f"Diameter {title}", xml, "text/xml", "xml", STEP_CREATE)
+        elif outcome.console_text:
+            # No usage log was created, so the console output is the only artifact holding the reason.
+            state.attach("console.log", outcome.console_text, step=STEP_CREATE)
         if verdict == "broken":
             state.broken(STEP_CREATE, message)
         elif verdict == "failed":

@@ -53,7 +53,7 @@ class SessionFailure(Exception):
 def positive_int(name, default, maximum=None):
     value = int(os.environ.get(name, default))
     if value <= 0 or (maximum is not None and value > maximum):
-        limit = f" and {maximum}" if maximum is not None else ""
+        limit = f", between 1 and {maximum}" if maximum is not None else ""
         raise ValueError(f"{name} must be a positive integer{limit}")
     return value
 
@@ -87,7 +87,7 @@ def read_object(path):
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
     except ValueError as error:
-        raise ValueError(f"{path.name} is not valid JSON") from error
+        raise ValueError(f"{path.name} is not valid JSON: {error}") from error
     if not isinstance(data, dict):
         raise ValueError(f"{path.name} must contain a JSON object")
     return data

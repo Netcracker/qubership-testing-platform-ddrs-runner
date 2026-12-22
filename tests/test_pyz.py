@@ -19,6 +19,7 @@ import io
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -26,15 +27,23 @@ import time
 import unittest
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ddrs-tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ddrs-scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import ddrs_cli  # noqa: E402
 import ddrs_environment  # noqa: E402
 import ddrs_seagull  # noqa: E402
 import ddrs_version  # noqa: E402
+
+try:
+    import seagull_launch  # noqa: E402
+
+    HAVE_SEAGULL_LAUNCH = True
+except ImportError:
+    HAVE_SEAGULL_LAUNCH = False
 
 try:
     import openpyxl  # noqa: F401
@@ -146,6 +155,38 @@ class LaunchTest(unittest.TestCase):
         if os.name == "nt":
             self.skipTest("Windows places scratch folders under the Seagull root")
         self.assertEqual(ddrs_seagull.scratch_root("/opt/seagull/seagull"), Path(tempfile.gettempdir()))
+
+    def test_failed_popen_closes_the_console_log(self):
+        # The unlink happens while the OSError traceback keeps launch()'s frame alive, which is the
+        # situation the except in launch() exists for: on Windows an open handle cannot be removed.
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"SEAGULL_CONSOLE": "inherit"}):
+            console = Path(tmp) / "console.log"
+            try:
+                ddrs_seagull.launch(["/absent/seagull"], Path(tmp) / "absent-cwd", console, 1)
+            except OSError:
+                os.unlink(console)
+            else:
+                self.fail("Popen with an absent cwd must raise OSError")
+
+    @unittest.skipIf(not HAVE_SEAGULL_LAUNCH, "seagull_launch needs a pty, which is POSIX-only")
+    def test_interrupt_arriving_before_popen_is_forwarded(self):
+        handlers = {}
+        child = MagicMock()
+        child.poll.return_value = None  # a process that has just started is running
+
+        def popen(command, **kwargs):
+            # The signal arrives here, between the handler installation and Popen returning.
+            handlers["SIGTERM"](signal.SIGTERM, None)
+            return child
+
+        with (
+            patch.object(
+                seagull_launch.signal, "signal", side_effect=lambda sig, handler: handlers.setdefault(sig.name, handler)
+            ),
+            patch.object(seagull_launch.subprocess, "Popen", side_effect=popen),
+        ):
+            seagull_launch.launch(["/opt/seagull/bin/seagull"])
+        child.send_signal.assert_called_once_with(signal.SIGTERM)
 
 
 class EnvironmentRenderTest(unittest.TestCase):

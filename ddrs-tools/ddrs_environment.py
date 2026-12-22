@@ -96,10 +96,15 @@ def connection(document, system_name, connection_type):
         raise ValueError(
             f"No environment system found in environment-configuration file, please add system with name: {system_name}"
         )
-    if len(systems) > 1 or not isinstance(systems[0], dict):
+    if len(systems) > 1:
         raise ValueError(
             f"Found several environment systems for {system_name}. "
             "Please specify only one system in environment-configuration file."
+        )
+    if not isinstance(systems[0], dict):
+        raise ValueError(
+            f"The environment system {system_name} must be a JSON object; "
+            "please correct it in environment-configuration file."
         )
     connections = systems[0].get("connections")
     if not isinstance(connections, list):
