@@ -95,10 +95,10 @@ def main(argv=None):
             parameters_path=args.parameters,
             search_dirs=args.search_dirs,
         )
-        build = getattr(_load_hook(args.params), "build", None)
-        if not callable(build):
+        hook = _load_hook(args.params)
+        if not callable(getattr(hook, "build", None)):
             raise ValueError("params.py must define build(ctx)")
-        parameters = build(context)
+        parameters = hook.build(context)
         if not isinstance(parameters, dict):
             raise ValueError("build(ctx) must return a dict")
         for key, value in parameters.items():

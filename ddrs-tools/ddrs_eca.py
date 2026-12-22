@@ -212,5 +212,5 @@ class EcaClient:
 
 def local_day(timestamp, offset_hours):
     """Day ("YYYY-MM-DD") in the ECA zone of a UTC "YYYY-MM-DD HH:MM:SS" timestamp."""
-    moment = datetime.strptime(timestamp, "%Y-%m-%d %H:%M:%S")
+    moment = datetime.strptime(timestamp, "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
     return (moment + timedelta(hours=offset_hours)).strftime("%Y-%m-%d")
