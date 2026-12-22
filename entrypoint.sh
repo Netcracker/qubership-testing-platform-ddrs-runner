@@ -69,7 +69,7 @@ parse_extra_vars              || fail "EXTRA_VARS parsing failed"
 clone_repository              || fail "Repository clone failed"
 render_environment_configuration || fail "Render Environment Configuration Failed"
 setup_runtime_environment     || fail "Runtime setup failed"
-start_upload_monitoring
+start_upload_monitoring        || fail "Upload monitoring failed"
 push_metrics_start || true
 run_tests                     || fail "Test runner failed"
 

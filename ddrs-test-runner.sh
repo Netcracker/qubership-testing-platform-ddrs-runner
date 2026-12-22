@@ -20,14 +20,14 @@
 run_tests() {
   echo "▶️ Starting DDRS scenario execution..."
 
-  mkdir -p "$TMP_DIR/allure-results"
+  mkdir -p "$TMP_DIR/allure-results" || fail "Cannot create $TMP_DIR/allure-results"
   export ALLURE_RESULTS_DIR="$TMP_DIR/allure-results"
 
   # The shared renderer also exports the whole environment document; the engine reads only the file.
   unset ATP_ENVGENE_CONFIGURATION
 
   echo "🔐 Clearing sensitive environment variables before tests..."
-  clear_sensitive_vars
+  clear_sensitive_vars || fail "clear_sensitive_vars failed"
 
   python /opt/ddrs-runner/ddrs-tools/ddrs_engine.py
   local rc=$?
