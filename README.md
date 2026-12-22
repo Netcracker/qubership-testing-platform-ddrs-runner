@@ -239,6 +239,10 @@ Verdicts and the Allure layout: see [Verdicts and Allure](#verdicts-and-allure).
 
 ### Local bulk run (`ddrs.pyz`)
 
+`ddrs.pyz` is the committed archive [`dist/ddrs.pyz`](dist/ddrs.pyz). Rebuild it after changing `ddrs-tools/` with
+`ddrs-scripts/build-pyz.sh` (it vendors the pinned dependencies from the Python that runs it, so the machine that runs
+the archive needs no `pip install`; it still needs a local Seagull binary, see `--seagull` below).
+
 A developer machine runs a workbook with the runner's own code:
 
 ```sh
@@ -309,18 +313,21 @@ Use a new release name for each run. A completed Job is not re-executed by an un
 
 ## Build and publication
 
-The repository holds two images:
+The repository holds three images:
 
 | Image | Sources | Built by |
 | --- | --- | --- |
 | `qubership-testing-platform-ddrs-runner` (the runner) | repository root, `Dockerfile` | `Build and Publish Docker Image`, on every push and pull request; `Build and Publish Release Docker Image` for releases |
+| `qubership-testing-platform-ddrs-runner-transfer` | `docker-transfer/Dockerfile` (carries the shared `scripts/` for delivery; not a runtime image) | `Build and Publish Docker Image`, same workflow as the runner |
 | `seagull` (the Seagull base of the runner) | [`seagull/`](seagull/README.md) | `Build and Publish Seagull Docker Image`, run by hand; `Build and Smoke Test Seagull Image` checks changes in `seagull/` |
 
-The runner copies the Seagull binary from the public Seagull image. Its tag is pinned in `SEAGULL_BASE_IMAGE` at the top
-of the `Dockerfile`. To change Seagull, change `seagull/`, run the Seagull publication workflow, then set the new tag
-in the `Dockerfile`.
+The runner copies the Seagull binary from the public Seagull image. `SEAGULL_BASE_IMAGE` at the top of the `Dockerfile`
+pins it by digest, with the tag recorded in a comment beside it. To change Seagull, change `seagull/`, run the Seagull
+publication workflow, then set the new tag and digest in the `Dockerfile`.
 
-Build the runner from the repository root. All build arguments have defaults, so this is enough:
+Build the runner from the repository root. The build copies the `scripts` git submodule, so clone with
+`--recurse-submodules` or run `git submodule update --init scripts` after a plain clone. All build arguments have
+defaults, so this is enough:
 
 ```sh
 docker build -t ddrs-runner:local .
@@ -337,7 +344,7 @@ docker build \
 ```
 
 `SEAGULL_BASE_IMAGE` must be a public image published by the Seagull workflow or built locally from `seagull/`
-(`docker build -t seagull:local seagull`). Use named tags for base images.
+(`docker build -t seagull:local seagull`). Use named tags or `@sha256:` digest pins for base images.
 
 Python packages are installed from `PYTHON_PACKAGE_INDEX` at build time, with `--only-binary=:all:`.
 `requirements.txt` pins `cassandra-driver==3.29.2`, `openpyxl==3.1.5` and `et-xmlfile==2.0.0`. The Cassandra
@@ -356,7 +363,8 @@ The runner modules live in `ddrs-tools/`:
 | `ddrs_seagull.py`, `ddrs_decode.py`, `ddrs_allure.py` | Seagull adapter, Diameter log decoding, Allure output |
 | `ddrs_cli.py`, `ddrs_version.py` | Local `ddrs.pyz` tool and version stamp |
 
-`seagull_launch.py` and `seagull.sh` stay at the root of the image. `scripts/` is copied to `/scripts`.
+`ddrs-scripts/` builds the local `ddrs.pyz` archive (`dist/ddrs.pyz`). `seagull_launch.py` and `seagull.sh` stay at the
+root of the image. `scripts/` is the shared git submodule copied to `/scripts`.
 
 ## Local tests
 
