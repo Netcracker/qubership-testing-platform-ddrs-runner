@@ -231,10 +231,18 @@ def launch(command, cwd, console_log, timeout):
         output = None
     else:
         options = {} if os.name == "nt" else {"stdin": subprocess.DEVNULL}
-        output = console_log.open("wb")  # pylint: disable=consider-using-with
-        process = subprocess.Popen(  # pylint: disable=consider-using-with
-            command, cwd=cwd, stdout=output, stderr=subprocess.STDOUT, **options
-        )
+        output = None
+        try:
+            output = console_log.open("wb")  # pylint: disable=consider-using-with
+            process = subprocess.Popen(  # pylint: disable=consider-using-with
+                command, cwd=cwd, stdout=output, stderr=subprocess.STDOUT, **options
+            )
+        except BaseException:
+            # If Popen raises (a bad --seagull path, a bad cwd), the already opened console log
+            # handle must not leak; on success the finally below closes it after the wait.
+            if output is not None:
+                output.close()
+            raise
     try:
         try:
             return process.wait(timeout=timeout)
