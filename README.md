@@ -325,7 +325,7 @@ The runner copies the Seagull binary from the public Seagull image. `SEAGULL_BAS
 pins it by digest, with the tag recorded in a comment beside it. To change Seagull, change `seagull/`, run the Seagull
 publication workflow, then set the new tag and digest in the `Dockerfile`.
 
-Build the runner from the repository root. The build copies the `scripts` git submodule, so clone with
+Build the runner from the repository root. The build copies the `scripts` Git submodule, so clone with
 `--recurse-submodules` or run `git submodule update --init scripts` after a plain clone. All build arguments have
 defaults, so this is enough:
 
@@ -364,7 +364,7 @@ The runner modules live in `ddrs-tools/`:
 | `ddrs_cli.py`, `ddrs_version.py` | Local `ddrs.pyz` tool and version stamp |
 
 `ddrs-scripts/` builds the local `ddrs.pyz` archive (`dist/ddrs.pyz`). `seagull_launch.py` and `seagull.sh` stay at the
-root of the image. `scripts/` is the shared git submodule copied to `/scripts`.
+root of the image. `scripts/` is the shared Git submodule copied to `/scripts`.
 
 ## Local tests
 
