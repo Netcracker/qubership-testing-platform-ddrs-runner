@@ -296,7 +296,8 @@ class EventClockTest(unittest.TestCase):
 class ContractBulkScopeTest(unittest.TestCase):
     def test_folder_with_workbook_is_bulk_scope(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            # resolved, like the production callers pass root in, so _safe_path containment holds
+            root = Path(tmp).resolve()
             (root / "usage").mkdir()
             (root / "usage" / "fre.xlsx").write_bytes(b"x")
             (root / "usage" / "~$fre.xlsx").write_bytes(b"x")
@@ -321,7 +322,8 @@ class ContractBulkScopeTest(unittest.TestCase):
 
     def test_families_are_the_shared_bulk_folders_of_the_chain_nearest_first(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            # resolved, like resolve_runs passes root in, so _safe_path containment holds
+            root = Path(tmp).resolve()
             for relative in ("Seagull/diameter-env/shared-ddrs/bulk", "Seagull/shared-ddrs/bulk", "shared-ddrs/bulk"):
                 (root / relative).mkdir(parents=True)
             (root / "Seagull" / "diameter-env" / "bulk-usage").mkdir(parents=True)

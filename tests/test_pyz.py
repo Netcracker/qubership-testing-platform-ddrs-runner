@@ -103,7 +103,9 @@ class ResolveBinaryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             binary = Path(tmp) / "seagull"
             binary.write_text("x")
-            self.assertEqual(ddrs_seagull.resolve_binary(str(binary)), str(binary.resolve()))
+            # resolve_binary returns os.path.abspath, which on Windows keeps 8.3 short paths; the
+            # contract is "absolute", not "resolved".
+            self.assertEqual(ddrs_seagull.resolve_binary(str(binary)), os.path.abspath(binary))
 
     def test_missing_path_is_none(self):
         with tempfile.TemporaryDirectory() as tmp:
