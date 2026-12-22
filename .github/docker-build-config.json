@@ -4,6 +4,11 @@
       "name": "qubership-testing-platform-ddrs-runner",
       "file": "./Dockerfile",
       "context": "."
+    },
+    {
+      "name": "qubership-testing-platform-ddrs-runner-transfer",
+      "file": "docker-transfer/Dockerfile",
+      "context": "."
     }
   ],
   "platforms": "linux/amd64"
