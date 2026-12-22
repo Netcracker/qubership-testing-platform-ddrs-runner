@@ -1,0 +1,5 @@
+[codespell]
+check-hidden =
+skip = package-lock.json,*/package-lock.json,*/go.mod,*/go.sum,*.log,.git
+# nd: the "EVENT COST AR (ND)" workbook column; recieved: the literal text of the OCS result 5012 message.
+ignore-words-list = nd,recieved

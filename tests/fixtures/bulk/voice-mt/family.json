@@ -1,0 +1,15 @@
+{
+  "kind": "voice",
+  "mt": true,
+  "variants": {
+    "voice-mt": {
+      "usage_types": ["Domestic Voice MT", "Voice MT", "MT Voice", "Incoming Voice"],
+      "values": {
+        "USER_NAME": "OCSAC",
+        "SERVICE_PARAMETER_VALUE": "1735",
+        "USER_LOCATION_INFO": "0x0024f04052007010",
+        "MSC_NUMBER": "96659516534267"
+      }
+    }
+  }
+}

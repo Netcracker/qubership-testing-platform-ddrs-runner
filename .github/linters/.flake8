@@ -1,0 +1,4 @@
+[flake8]
+max-line-length = 120
+# E203: Black and ruff format put spaces around the colon of complex slices.
+extend-ignore = E203

@@ -1,68 +1,77 @@
-# syntax=docker/dockerfile:1
-#
-# Seagull traffic generator, built from the patched codeghar/Seagull sources.
-# Why these bases, this fork, and these pins: docs/adr/.
+# Seagull image built from seagull/Dockerfile of this repository by the "Build and Publish Seagull Docker Image" workflow.
+# Pinned by digest so a rebuild cannot silently pick up a different Seagull build; this extends
+# ADR-0003's pin-and-verify decision from the Seagull sources to the runner's base image.
+# Update the digest together with the tag after publishing a new one.
+# main-20261218091804 = sha256:81386dcb6eb1c9f6f2cfae2048212a35d87ad56c5bcc2f55956e9887d499bbd4
+ARG SEAGULL_BASE_IMAGE=ghcr.io/netcracker/seagull@sha256:81386dcb6eb1c9f6f2cfae2048212a35d87ad56c5bcc2f55956e9887d499bbd4
+ARG PYTHON_BASE_IMAGE=python:3.12-slim-bookworm
+ARG PYTHON_PACKAGE_INDEX=https://pypi.org/simple
 
-FROM ubuntu:18.04 AS builder
+# Build s5cmd (used by the shared upload scripts).
+FROM golang:1.26.6-bookworm AS s5cmd
+RUN git clone --depth 1 --branch v2.3.0 https://github.com/peak/s5cmd.git /src
+WORKDIR /src
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /s5cmd .
 
-# Upstream commit of https://github.com/codeghar/Seagull (2018-07-31, last commit on master).
-ARG SEAGULL_REF=1721fc505192d5c89fbd5dd2f3d907f92a83f8e1
+FROM ${SEAGULL_BASE_IMAGE} AS seagull
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends \
-        build-essential bison ca-certificates curl flex git ksh libfl-dev libglib2.0-dev \
- && rm -rf /var/lib/apt/lists/*
+# The public image runs as "seagull"; become root to stage the files. C++ runtime libraries come from the Python base image.
+USER root
+RUN mkdir -p /seagull-runtime/bin /seagull-runtime/lib \
+    && cp /usr/local/bin/seagull /usr/local/bin/libtrans_ip.so \
+          /usr/local/bin/lib_generalmethods.so /seagull-runtime/bin/
 
-WORKDIR /build
-RUN git clone https://github.com/codeghar/Seagull.git seagull \
- && git -C seagull checkout "${SEAGULL_REF}"
+FROM ${PYTHON_BASE_IMAGE}
+ARG PYTHON_PACKAGE_INDEX
 
-WORKDIR /build/seagull/seagull/trunk/src
+USER root
+WORKDIR /opt/ddrs-runner
 
-# build-ext-lib.conf expects exactly these three versions in external-lib-src.
-# SHA-256 values were computed on 2026-10-23; the OpenSSL one matches the .sha256 file published by openssl.org.
-RUN mkdir external-lib-src \
- && cd external-lib-src \
- && curl -fsSLO http://www.sctp.de/download/sctplib-1.0.15.tar.gz \
- && curl -fsSLO http://www.sctp.de/download/socketapi-2.2.8.tar.gz \
- && curl -fsSLO https://www.openssl.org/source/old/1.0.2/openssl-1.0.2e.tar.gz \
- && printf '%s\n' \
-        'eb653422dc3cd458b7f2b1fefdce5ede1935a2506a7e5179210335d02920450a  sctplib-1.0.15.tar.gz' \
-        '22c62e7eb01fc4631a489860cb0f16f9830857c369ade8f4ccfafb597424eda6  socketapi-2.2.8.tar.gz' \
-        'e23ccafdb75cfcde782da0151731aa2185195ac745eea3846133f2e05c0e0bff  openssl-1.0.2e.tar.gz' \
-    | sha256sum -c -
+# Tools required by the shared /scripts workflow.
+RUN apt-get update && apt-get install -y --no-install-recommends bash git jq unzip file inotify-tools ca-certificates libstdc++6 tzdata \
+    && rm -rf /var/lib/apt/lists/*
 
-# build.ksh exits with status 0 even when compiling or linking fails, so check for the binary explicitly.
-RUN ksh build-ext-lib.ksh \
- && ksh build.ksh -target all \
- && test -x bin/seagull
+# Remove PAM (CVE-2025-6020, CVE-2024-22365 in libpam 1.5.2-6+deb12u2; fixed in +deb12u3).
+# The runner starts as a fixed non-root UID and never uses su/login/passwd, and neither Python, Seagull,
+# git nor jq link against libpam. login is Essential, hence --force-remove-essential. su and runuser come
+# from util-linux and link libpam, so they are removed as well instead of being left broken.
+RUN dpkg --purge --force-depends --force-remove-essential \
+      libpam-runtime libpam-modules libpam-modules-bin libpam0g passwd login \
+    && rm -rf /etc/pam.d /etc/security /bin/su /usr/bin/su /sbin/runuser /usr/sbin/runuser \
+    && ! dpkg -l | grep -qE '^.. +(libpam|login|passwd)' \
+    && dpkg --audit
 
-# The runtime stage uses a newer, supported base than the builder: the binaries built on 18.04 run on 24.04
-# (see docs/adr/0004-ubuntu-24-04-runtime-image.md).
-FROM ubuntu:24.04
+COPY --from=s5cmd /s5cmd /usr/local/bin/s5cmd
+COPY --from=seagull /seagull-runtime /opt/seagull
+COPY requirements.txt /opt/ddrs-runner/requirements.txt
+# Upgrade the base image pip (25.0.1 carries CVE-2026-133949, fixed in 26.2.2) and remove the old
+# bundled wheel from ensurepip, otherwise the scanner keeps reporting pip 25.0.1 from disk.
+RUN python -m pip install --no-cache-dir --only-binary=:all: --index-url "${PYTHON_PACKAGE_INDEX}" --upgrade "pip>=26.2.2" \
+    && find /usr/local/lib -path '*ensurepip/_bundled/pip-*.whl' -delete
+RUN python -m pip install --no-cache-dir --only-binary=:all: --index-url "${PYTHON_PACKAGE_INDEX}" \
+      -r /opt/ddrs-runner/requirements.txt \
+  && python -m pip uninstall -y pip setuptools wheel \
+  && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.* \
+  && rm -rf /usr/local/lib/python3.12/site-packages/pip /usr/local/lib/python3.12/site-packages/pip-*.dist-info \
+  && find /usr/local/lib -path '*ensurepip/_bundled/*.whl' -delete
+COPY seagull.sh /usr/local/bin/seagull
+COPY seagull_launch.py /opt/ddrs-runner/seagull_launch.py
+COPY ddrs-tools/ /opt/ddrs-runner/ddrs-tools/
+COPY entrypoint.sh ddrs-test-runner.sh /opt/ddrs-runner/
+COPY scripts/ /scripts/
+COPY scripts/runtimes/python-setup.sh /scripts/runtime-setup.sh
+RUN chmod -R 755 /scripts \
+    && chmod 0555 /opt/ddrs-runner/entrypoint.sh /scripts/runtime-setup.sh /usr/local/bin/seagull \
+    && LD_LIBRARY_PATH=/opt/seagull/lib:/opt/seagull/bin \
+       ldd /opt/seagull/bin/seagull /opt/seagull/bin/libtrans_ip.so > /tmp/seagull-libraries \
+    && ! grep -q 'not found' /tmp/seagull-libraries \
+    && mkdir -p /results \
+    && chown 1007:1007 /results
 
-# ubuntu:24.04 ships a user named "ubuntu" with UID 1000; remove it so that "seagull" can take that UID.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ksh socat \
- && rm -rf /var/lib/apt/lists/* \
- && userdel --remove ubuntu \
- && useradd --create-home --uid 1000 seagull
+ENV ALLURE_RESULTS_DIR=/results/allure-results \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-COPY --from=builder /build/seagull/seagull/trunk/src/bin/ /usr/local/bin/
-COPY --from=builder /build/seagull/seagull/trunk/src/exe-env/ /opt/seagull/
 
-# Starts the SCTP bridges when SEAGULL_SCTP_BRIDGE_IN or SEAGULL_SCTP_BRIDGE_OUT is set, and does nothing otherwise
-# (see docs/adr/0005-optional-sctp-bridge-with-socat.md).
-COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-
-# One logs directory per protocol environment, plus a place for scenarios that are not part of the image.
-RUN for env in diameter h248 http msrp octcap radius sip synchro xcap; do \
-        mkdir -p "/opt/seagull/${env}-env/logs"; \
-    done \
- && mkdir -p /opt/seagull/diameter-env/custom \
- && chown -R seagull:seagull /opt/seagull
-
-USER seagull
-WORKDIR /opt/seagull/diameter-env/run
-ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["ksh"]
+USER 1007:1007
+ENTRYPOINT ["/opt/ddrs-runner/entrypoint.sh"]

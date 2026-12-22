@@ -1,0 +1,14 @@
+{
+  "kind": "voice",
+  "mt": false,
+  "variants": {
+    "voice-roaming": {
+      "usage_types": ["Roaming Voice", "Voice Roaming"],
+      "values": {
+        "USER_NAME": "OCSAC",
+        "USER_LOCATION_INFO": "0x0004250852007010",
+        "MSC_NUMBER": "919722282869489"
+      }
+    }
+  }
+}

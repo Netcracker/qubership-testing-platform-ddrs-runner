@@ -1,3 +1,11 @@
-*
+# Only runner implementation files belong in the image build context.
+**
 !Dockerfile
-!docker-entrypoint.sh
+!entrypoint.sh
+!seagull.sh
+!seagull_launch.py
+!requirements.txt
+!ddrs-tools/
+!ddrs-tools/**
+!scripts/
+!ddrs-test-runner.sh

@@ -1,200 +1,393 @@
-# qubership-testing-platform-ddrs-runner
+# ATP3 DDRS Runner
 
-## Seagull Docker image
+Generic Seagull Diameter runner. The image contains Python, the Seagull binary, `s5cmd`,
+the Cassandra driver, `openpyxl` and the shared ATP `/scripts` workflow. It contains no scenario,
+dictionary, SQL, family template or subscriber data. Those come from the test repository.
 
-This repository builds [Seagull](https://gull.sourceforge.net/), a multi-protocol traffic generator, into a Docker
-image. Use it to send Diameter traffic (for example Credit-Control requests) to an online charging system (OCS), or to
-run a stand-in OCS for a client that you test. The image contains Seagull 1.8.3 built from the patched
-[codeghar/Seagull](https://github.com/codeghar/Seagull) sources on Ubuntu 18.04. It runs on Ubuntu 24.04 and is about
-87 MB.
+Image and chart version: `2.0.0` (`app-chart`). The runner code version is `VERSION` in `ddrs-tools/ddrs_version.py`.
 
-Seagull itself has not been developed since 2013. Read [the decisions behind this setup](docs/adr/) before you rely on
-it for anything but a test environment.
+- [Deploy parameters](#deploy-parameters)
+- [Test repository contract](#test-repository-contract)
+  - [Generated layout](#generated-layout)
+  - [Shared files](#shared-files)
+- [Selecting scenarios (TEST_PARAMS)](#selecting-scenarios-test_params)
+- [Bulk workbooks (xlsx)](#bulk-workbooks-xlsx)
+  - [Test repository guide for bulk runs](#test-repository-guide-for-bulk-runs)
+  - [Local bulk run (ddrs.pyz)](#local-bulk-run-ddrspyz)
+- [Environment](#environment)
+- [Parameter layers](#parameter-layers)
+- [Verdicts and Allure](#verdicts-and-allure)
+- [Kubernetes deployment](#kubernetes-deployment)
+- [Build and publication](#build-and-publication)
+- [Runner layout](#runner-layout)
+- [Local tests](#local-tests)
+- [Local container run](#local-container-run)
 
-## Requirements
+## Deploy parameters
 
-- Docker with BuildKit. The image was built and tested with Docker 28.4.0 and Compose 2.39.4 in WSL 2 on Windows.
-- Internet access during the build, to reach github.com, sctp.de, and openssl.org.
+| Parameter | Type | Mandatory | Default | Description |
+| --- | --- | --- | --- | --- |
+| `ATP_TESTS_GIT_REPO_URL` | string | **yes** | `""` | Git URL of the test repository. The runner clones it at `ATP_TESTS_GIT_REPO_BRANCH`. |
+| `ATP_TESTS_GIT_REPO_BRANCH` | string | no | `main` | Git branch to check out. |
+| `ATP_TESTS_GIT_TOKEN` | string | for private repos | `""` | Access token for private Git repositories. Not passed to the engine or the hook. |
+| `TEST_PARAMS` | JSON | **yes** | `{}` | What to run, for example `'{"execution_list":[{"type":"scope","name":"lte-smoke"}]}'`. See [Selecting scenarios](#selecting-scenarios-test_params). An empty value or `{}` fails the run. |
+| `ENVIRONMENT_NAME` | string | no | `undefined` | Environment metadata for Allure. |
+| `ATP_RUN_TIMEOUT_SECONDS` | integer | no | `420` in the container, `1800` for `ddrs.pyz` | Total budget for all scenarios and bulk rows. No upper limit; must be a positive integer. The chart default is `420`. |
+| `SEAGULL_TIMEOUT_SECONDS` | integer | no | `120` | Limit for one Seagull process, max `600`. |
+| `SEAGULL_BINARY` | string | no | `seagull` from `PATH` | Seagull binary for bulk runs. `ddrs.pyz` also accepts `--seagull`. |
+| `DDRS_PROFILE` | string | no | `ddrs-profile.json` from the `shared-ddrs` chain | Repo-relative bulk profile. |
+| `DDRS_EVENT_TIME` | string | no | current UTC | ISO 8601 time of the first bulk row, with an explicit offset (`...+03:00` or `...Z`). |
+| `DDRS_CONFIG` | string | no | scenario's `config.xml.tpl`, then `shared-ddrs/` | Repo-relative config template for every template run. |
+| `DDRS_DICTIONARY` | string | no | scenario's `dictionary.xml`, then `shared-ddrs/` | Repo-relative dictionary for every template run. |
+| `DDRS_PARAMS` | string | no | scenario's `params.py`, then `shared-ddrs/` | Repo-relative hook for every template run. |
+| `DDRS_PARAMETERS` | string | no | scenario's `parameters.json`, then `shared-ddrs/` | Repo-relative defaults for every template run. |
+| `ORIGIN_HOST`, `ORIGIN_REALM`, `ORIGIN_IP` | string | no | generated / route to peer | Diameter client identity for template runs. |
+| `CASSANDRA_*`, `DB_*` | string | no | per scenario | Forwarded only to the hook process. |
+| `DEBUG_DDRS_MODE` | boolean | no | `false` | `true` keeps the attachments of passed cases too. See [Verdicts and Allure](#verdicts-and-allure). |
 
-### Docker on Windows
+Git credentials, storage credentials and the rendered environment variable are not passed to the engine or the hook.
 
-The `docker` command in this setup exists only inside WSL; Windows itself has no Docker installed. In PowerShell, prefix
-each command in this document with `wsl` and run it from the repository root. `wsl` starts in the same directory, which
-WSL sees as `/mnt/c/...`:
+## Test repository contract
 
-```powershell
-wsl docker build -t seagull:local .
-wsl sh smoke-test.sh
-wsl docker compose run --rm seagull
+The runner clones `ATP_TESTS_GIT_REPO_URL` at `ATP_TESTS_GIT_REPO_BRANCH`. That repository must provide:
+
+| Path | Purpose |
+| --- | --- |
+| `environment-configuration/environment-configuration-template.json` | EnvGene document with `${VAR}` placeholders, rendered by the shared script into `$TMP_DIR/environment-configuration.json` |
+| `<folder>/scenario.xml.tpl` | One scenario. A folder with this file is a scope. Any `<folder>/<name>.xml.tpl` is a test. Folders may be nested, for example `scenarios/smoke/lte-forward` |
+| `<folder>/config.xml.tpl`, `<folder>/dictionary.xml` | Required. `config` is a template with `@@TOKEN@@` placeholders. Looked up through the shared chain below |
+| `<folder>/parameters.json` (optional) | Default values for the tokens. Looked up through the shared chain below |
+| `<folder>/params.py` (optional) | Hook `build(ctx) -> dict`, run in a child process, for computed values. Looked up through the shared chain below |
+| `shared-ddrs/` (optional, any level) | Default files for scenarios that do not have their own |
+| `<folder>/*.xlsx` (bulk) | A bulk workbook. See [Bulk workbooks](#bulk-workbooks-xlsx) |
+
+The current example is `example-ddrs-atp`. The runner has no per-test code.
+
+### Generated layout
+
+A scope folder may instead hold the output of the scenario generator. It is recognised when it has
+`scenario/NN-*.client.xml` files and no `scenario.xml.tpl`:
+
+| Path | Purpose |
+| --- | --- |
+| `config/conf.client.xml` | Required. Only `dest`, `log-stat-file` and `external-data-file` are rewritten. Other `conf.*.xml` files are ignored |
+| `dictionary/diameter-dictionary.xml` | Required |
+| `scenario/NN-*.client.xml` | One step each, run in filename order, each in its own Seagull process |
+| `scenario/NN-*.client.xml.tpl` + `.values` (optional) | If both exist, the step is rendered from the template with the `NAME=value` pairs of `.values` |
+| `scenario/external-data.csv` (optional) | Copied beside the steps as `external-data.csv` |
+
+- `dest` is the `ddrs.DIAMETER` endpoint of the environment. Origin and Destination AVPs in the steps are not changed.
+- The whole scope is one Allure result. Step 1 prepares the files, then one Allure step per file.
+  The first failing file stops the remaining files of that scope. Other scopes still run.
+- Selection is the same as for legacy scopes: `{"type":"scope","name":"scenarios/Seagull-Scenario-19"}`.
+  `DDRS_CONFIG`, `DDRS_DICTIONARY`, `DDRS_PARAMS` and `DDRS_PARAMETERS` apply only to legacy scopes.
+- `config`, `dictionary` and `scenario` are reserved folder names. They are never discovered as scopes.
+
+### Shared files
+
+For `config.xml.tpl`, `dictionary.xml`, `params.py` and `parameters.json`, the first match wins. There is no merging:
+
+1. Global override: `DDRS_CONFIG`, `DDRS_DICTIONARY`, `DDRS_PARAMS`, `DDRS_PARAMETERS` (repo-relative paths).
+2. The scenario's own folder.
+3. `shared-ddrs/` beside it, then `shared-ddrs/` in each higher folder, up to the repository root. For
+   `scenarios/smoke/lte-forward` the order is `scenarios/smoke/lte-forward/`, `scenarios/smoke/shared-ddrs/`,
+   `scenarios/shared-ddrs/`, `shared-ddrs/`.
+
+If `config.xml.tpl` or `dictionary.xml` is not found, only that scenario is broken, and the message lists the paths
+checked. A shared `params.py` can read sibling files with `ctx.read()`, which searches the same folders. The
+`shared-ddrs/` folders are skipped by `all`.
+
+## Selecting scenarios (`TEST_PARAMS`)
+
+```json
+{"execution_list":[{"type":"scope","name":"lte-smoke"}]}
+{"execution_list":[{"type":"scope","name":"lte-smoke,4g-regression"}]}
+{"execution_list":[{"type":"test","name":"lte-smoke/scenario.xml.tpl,4g-regression/full-scope.xml.tpl"}]}
+{"execution_list":[{"type":"scope","name":"all"}]}
 ```
 
-Without `wsl`, PowerShell reports that `docker` is not recognized.
+- `scope` runs each folder's `scenario.xml.tpl`. `test` runs each named `<folder>/<file>.xml.tpl`.
+- Names are comma-separated repo-relative folders. `"all"` is valid for either type and must be alone in its item.
+- An empty value or `{}` fails the run.
+- Syntax and path safety are checked before the first Seagull process starts. Malformed names, `..`,
+  absolute paths, backslashes and symbolic links make the whole run broken.
+- A scenario whose files are missing (for example no `config.xml.tpl` in its folder or any `shared-ddrs/`) is
+  reported as broken on its own. The other scenarios still run.
+- Scenarios run sequentially, each in its own Seagull process with its own temporary directory, hook call and
+  Diameter session. A failed or broken scenario does not stop the next one.
 
-## Build
+## Bulk workbooks (xlsx)
 
-```bash
-docker build -t seagull:local .
-```
+A folder with `*.xlsx` and no `scenario.xml.tpl` is a bulk scope. Each workbook is one test; each row is one usage.
+The runner creates the usages in Seagull, waits for the OCS to rate them, then checks the cost in ECA.
 
-The build takes about four minutes. It stops with an error if a downloaded archive does not match its SHA-256 value,
-or if Seagull does not link. See [ADR 0003](docs/adr/0003-pin-sources-and-verify-downloads.md).
+- Select one workbook: `{"type":"scope","name":"<folder>/<book>.xlsx"}`. A folder selection runs every `.xlsx` in it,
+  including reference workbooks, so select the file.
+- The profile `ddrs-profile.json` (version 2) and the usage families (`shared-ddrs/bulk/<family>/`) come from the
+  test repository's `shared-ddrs` chain. Nothing is built into the runner.
+- Environment: the OCS peer is `ddrs.DIAMETER`, the ECA credentials are `ddrs.ECA`.
+- The result workbook `<book>.result.xlsx` gets `STATUS`, `SESSION ID`, `EVENT COST AR` and `TC STATUS`.
+- One Allure suite per workbook, one case per row. Invalid rows are broken; the other rows still run.
 
-## Check the build
+### Test repository guide for bulk runs
 
-```bash
-sh smoke-test.sh
-```
+A bulk test repository provides four kinds of input. The runner has no built-in data for any of them.
 
-The script starts a Seagull server (the OCS side) and a Seagull client in one container. The client sends 5
-Credit-Control requests with the bundled `ccr-cca` scenarios. A successful run prints the following line and exits
-with status 0:
-
-```text
-successful calls: 5, failed calls: 0
-```
-
-## Test against another Seagull
-
-Use this to check the container against a Seagull that runs outside it, for example Seagull for Windows from
-[SourceForge](https://sourceforge.net/projects/gull/). In the Windows installation that we compared, all 22 bundled
-configuration, dictionary, and scenario files matched the ones in the image, ignoring line endings.
-
-### The container as the server
-
-1. Start the server in the container. It listens on port 3868, published on the Docker host, and stops after 15 minutes:
-
-   ```bash
-   sh interop-server.sh
-   ```
-
-2. Run a client with `ccr-cca.client.xml` and `base_cc.xml` against `127.0.0.1:3868`. With Seagull for Windows, copy the
-   `config` and `scenario` folders of its `diameter-env` into a working directory next to empty `run` and `logs`
-   folders, and add the `number-calls` definition from [Limitations](#limitations) with the value 5 to the copy of
-   `conf.client.xml`. Then run the following from the `run` folder:
-
-   ```powershell
-   $env:LD_LIBRARY_PATH = "C:\Program Files (x86)\Seagull"
-   Start-Process -WindowStyle Hidden -FilePath "C:\Program Files (x86)\Seagull\seagull.exe" -ArgumentList `
-       '-conf ../config/conf.client.xml -dico ../config/base_cc.xml -scen ../scenario/ccr-cca.client.xml -log ../logs/win-client.log -llevel ET'
-   ```
-
-   The client stops after 5 calls. Its `logs\client-stat.*.csv` file then shows `TrafficSuccessfulCall(C)` 5 and
-   `FailedCall(C)` 0.
-3. Stop the server: `docker rm -f seagull-interop-server`.
-
-Run the Windows client without `-bg`. With `-bg`, `seagull.exe` stopped intermittently with `Fatal: Forking error`.
-This path was run successfully: the Windows client sent 5 calls, and the container server counted 6 incoming messages
-(the CER and 5 CCR requests) and 5 successful calls.
-
-### The container as the client
-
-Start a Seagull server elsewhere with `ccr-cca.server.xml` and `base_cc.xml`, listening on an address the container can
-reach (`source=0.0.0.0:3868` in `open-args`, not the default `127.0.0.1`). Then run:
-
-```bash
-sh interop-client.sh <server-host:port>
-```
-
-The script exits with a non-zero status unless all 5 calls succeed. We ran it against a Seagull server in another
-container. It did not reach Seagull for Windows on the machine where we tried: the server listened, but a TCP
-connection from WSL to the Windows host failed. The Windows Firewall rules for `seagull.exe` there allow the Private
-profile and block the Public profile, and we assume the WSL network is treated as Public. We did not change the
-firewall.
-
-## Run
-
-Start a shell in the Seagull run directory with your own files mounted:
-
-```bash
-docker compose run --rm seagull
-```
-
-The shell starts in `/opt/seagull/diameter-env/run`. The container user is `seagull` (UID 1000). Compose mounts two
-directories of the repository root; it creates them on the first run if they do not exist:
-
-| Host directory | In the container | Holds |
+| Path | Required | Purpose |
 | --- | --- | --- |
-| `custom/` | `/opt/seagull/diameter-env/custom` | Your scenarios, dictionaries, and configuration files |
-| `logs/` | `/opt/seagull/diameter-env/logs` | Seagull logs and statistics CSV files |
+| `shared-ddrs/ddrs-profile.json` (or a nearer `shared-ddrs/`) | Yes | Profile: session format, ECA time zone, timing |
+| `shared-ddrs/bulk/<family>/family.json` | Yes, at least one family | Usage types, variants and constants |
+| `shared-ddrs/bulk/<family>/scenario.xml.tpl`, `conf.client.xml.tpl` | Yes, per family | Seagull templates with `@@TOKEN@@` placeholders |
+| `shared-ddrs/bulk/dictionary.xml` or `shared-ddrs/bulk/<family>/dictionary.xml` | Yes, per family | Diameter dictionary |
+| `<folder>/<book>.xlsx` | Yes, one per test | The usages: one row = one usage |
 
-Reference your own files from the run directory as `../custom/<file>`. On a Linux host, files that Seagull writes to
-`logs/` belong to UID 1000. Writing to the mount was verified only from WSL 2.
+#### `ddrs-profile.json`
 
-To run the bundled Credit-Control pair against each other, keep one container running and open two terminals in it:
+The runner searches `shared-ddrs/` from the workbook folder up to the repository root (nearest first). `DDRS_PROFILE`
+overrides the search with a repository-relative path.
 
-```bash
-docker compose up -d
-docker compose exec seagull ksh ./start_server_cc.ksh
-docker compose exec seagull ksh ./start_client_cc.ksh
-docker compose down
+```json
+{
+  "version": 2,
+  "session_id_format": "ocs01.example.com;{random:10};36733440;{random:10}",
+  "eca": {"timezone": "+03:00"},
+  "timing": {"pause_seconds": 1, "rating_wait_seconds": 120, "poll_budget_seconds": 300, "poll_interval_seconds": 10}
+}
 ```
 
-Run the second `exec` command in a second terminal. Both processes then share the container's `127.0.0.1`, which is the
-address the client uses by default (`dest=127.0.0.1:3868` in the `open-args` of `config/conf.client.xml`). To point the
-client at your own OCS, copy `config/conf.client.xml` into `custom/`, change `dest=` there, and pass the copy with
-`-conf ../custom/<file>`.
-
-## Diameter over SCTP
-
-Seagull speaks Diameter over TCP. For SCTP, the image can run `socat` bridges between Seagull's TCP and the SCTP of the
-Docker host's kernel. The bridges are off unless you set one of these environment variables:
-
-| Variable | Format | Effect |
+| Field | Required | Rule |
 | --- | --- | --- |
-| `SEAGULL_SCTP_BRIDGE_OUT` | `<tcp-port>=<host>:<sctp-port>`, space-separated | Seagull as a client connects to `127.0.0.1:<tcp-port>`, and the connection continues over SCTP to `<host>:<sctp-port>` |
-| `SEAGULL_SCTP_BRIDGE_IN` | `<sctp-port>=<tcp-port>`, space-separated | The container listens for SCTP on `<sctp-port>` and forwards to `127.0.0.1:<tcp-port>`, where Seagull as a server listens |
+| `version` | Yes | Must be `2`. Version 1 is rejected with a migration hint |
+| `session_id_format` | Yes | Session-Id template. The only placeholder is `{random:N}`; any other `{...}` is an error |
+| `eca.timezone` | Yes | `+HH:00` or `-HH:00` (ECA server time zone). Zone names such as `Asia/Riyadh` are not supported. It sets the ECA query window and groups rows by day |
+| `timing` | No | Whole seconds, zero or more. Keys: `pause_seconds` (pause between usages, default 1), `rating_wait_seconds` (wait for the OCS to rate usages, default 120), `poll_budget_seconds` (maximum ECA polling per account and day, default 300), `poll_interval_seconds` (pause between ECA polls, default 10) |
 
-For example, to test an OCS that listens for SCTP on `ocs.example.com:3868`, start the container with
-`SEAGULL_SCTP_BRIDGE_OUT=3870=ocs.example.com:3868` and set `dest=127.0.0.1:3870` in a copy of `conf.client.xml`. To act
-as an OCS that accepts SCTP, set `SEAGULL_SCTP_BRIDGE_IN=3868=3869`, publish the port with `-p 3868:3868/sctp`, and let
-the Seagull server listen on `127.0.0.1:3869`. With Compose, set the variables in your shell or in a `.env` file.
+Unknown fields at any level are errors. The profile layout is marked as a draft in `ddrs_bulk.py`: the timing defaults
+may change without a contract version.
 
-The host kernel must provide SCTP (the `sctp` module). If a bridge cannot start, the container exits with an error. We
-ran the bridges only on the loopback of one container, with Seagull on both ends; `sh sctp-bridge-test.sh` repeats that
-run and also checks that no bridge starts by default. The reasons are in
-[ADR 0005](docs/adr/0005-optional-sctp-bridge-with-socat.md).
+#### `family.json`
 
-## Bundled dictionaries and scenarios
+A family is one folder under `shared-ddrs/bulk/` that contains `family.json`. The folder name is free. Each family can
+have several variants that share one template.
 
-The image ships with Diameter dictionaries and example scenarios under `/opt/seagull/diameter-env`. The ones that matter
-for charging:
+```json
+{
+  "kind": "data",
+  "mt": false,
+  "variants": {
+    "data-domestic": {
+      "usage_types": ["Data", "Domestic Data"],
+      "values": {"USER_LOCATION_INFO": "0x8224f040520024f04003760188", "MCC_MNC": "42004",
+                 "SGSN_ADDRESS": "0x000154176200", "RATING_GROUP": "10"}
+    },
+    "data-roaming": {
+      "usage_types": ["Roaming Data", "Data Roaming"],
+      "values": {"USER_LOCATION_INFO": "0x8204f470520004f47003760188", "MCC_MNC": "40407",
+                 "SGSN_ADDRESS": "0x000155734060", "RATING_GROUP": "35"}
+    }
+  }
+}
+```
 
-| File | Kind | Notes |
+| Field | Required | Rule |
 | --- | --- | --- |
-| `config/base_cc.xml` | Dictionary | Diameter base and Credit-Control (RFC 4006) |
-| `config/base_ro.xml` | Dictionary | Ro |
-| `config/base_ro_3gpp.xml` | Dictionary | Ro, 3GPP variant |
-| `scenario/ccr-cca.client.xml` | Scenario | CER/CEA, then one CCR/CCA per call. Pairs with `base_cc.xml` |
-| `scenario/ccr-cca.server.xml` | Scenario | An OCS that answers CER and CCR with result code 2001 |
-| `scenario/ccr-cca.ro.client.xml` | Scenario | The same client flow for `base_ro.xml`. Not run together with a server |
+| `kind` | Yes | `voice`, `data` or `sms`. Selects the values the runner computes and the tokens the template must use |
+| `mt` | No, default `false` | Voice only. `true` swaps the parties: `B` goes to `CALLING_PARTY` and `CALLING NUMBER` to `CALLED_PARTY` |
+| `variants` | Yes, not empty | Variant name `[a-z0-9][a-z0-9-]*`, unique across all families. The name appears as the `scenario` parameter in Allure |
+| `variants.*.usage_types` | Yes, not empty | Values of the workbook column `USAGE TYPE`. Compared ignoring case, spaces, `-` and `_`. Unique across all variants |
+| `variants.*.values` | No | `UPPER_CASE` name to string or integer: constants for the template. They cannot reuse runner token names, except `RATING_GROUP`, which is the default when the row's `RG` is empty |
 
-The bundled CCR scenarios send only the initial request (`CC-Request-Type` 1). A session with update and termination
-requests needs your own scenario, and the AVPs it carries depend on your OCS.
+A family with a bad `family.json` (invalid JSON, unknown field, duplicate usage type or variant name) makes the whole
+workbook broken, because the runner cannot tell which rows belong to it. A family whose template fails the check breaks
+only its own rows.
 
-## Limitations
+**Templates and tokens.** The runner fills these tokens for each row. A `@@TOKEN@@` that is neither in this list nor in
+the variant's `values` is a template error.
 
-- **A terminal is needed for the interactive screen.** Seagull's foreground mode draws a text screen and reads the
-  keyboard. Run it from `docker compose run` or `docker run --tty`. Without a terminal, add `-bg` to the `seagull`
-  command line: the process detaches, so the shell command returns at once and you must wait for the log to end with
-  `STOP  log`. `smoke-test.sh` does this.
-- **`number-calls` is off in the bundled client configuration.** The client then runs until you stop it. Add
-  `<define entity="traffic-param" name="number-calls" value="N"></define>` to a copy of the configuration to stop after
-  N calls.
-- **The TLS and SCTP transports do not load.** `ldd` reports `libssl.so.1.0.0` and `libcrypto.so.1.0.0` (needed by
-  `libtrans_iptls.so`) and `libsctplib.so.1` and `libsctpsocket.so.2` (needed by `libtrans_extsctp.so`) as not found,
-  because the build copies none of them into the image. The image therefore contains no OpenSSL. Diameter over plain
-  TCP works; that is what `smoke-test.sh` exercises. We did not run a TLS scenario.
-- **Seagull's own SCTP transport cannot run next to kernel SCTP.** It implements SCTP in user space and exits with
-  `ERROR: Kernel SCTP seems to be available! You cannout use sctplib and kernel SCTP simultaneously!` when the host
-  kernel provides SCTP, and a container uses the host kernel. Use the optional bridge described in
-  [Diameter over SCTP](#diameter-over-sctp) instead.
+| Token | Source | Kinds |
+| --- | --- | --- |
+| `SESSION_ID` | `session_id_format` of the profile | all |
+| `DESTINATION_HOST`, `DESTINATION_PORT` | `ddrs.DIAMETER` of the environment | all |
+| `EVENT_TS_I`, `CALL_TIMEOUT_MS` | computed by the runner | all |
+| `EVENT_TS_U`, `EVENT_TS_T` | computed by the runner | voice, data |
+| `CC_TIME` | `DURATION` (must appear in the voice template) | voice |
+| `OCTETS_U_TOTAL`, `OCTETS_U_INPUT`, `OCTETS_U_OUTPUT`, `OCTETS_T_TOTAL`, `OCTETS_T_INPUT`, `OCTETS_T_OUTPUT` | `DURATION` (`OCTETS_T_TOTAL` must appear) | data |
+| `MSISDN`, `CALLING_PARTY`, `CALLED_PARTY` | `CALLING NUMBER` and `B`, swapped when `mt` is true | all |
+| `IMSI` | `IMSI` | all |
+| `RATING_GROUP` | `RG`, otherwise `values.RATING_GROUP` | all |
 
-## Documentation
+The CCR sequence is read from the template: the `CC-Request-Type` values of the `CCR` commands, in order. Voice and data
+templates send `1,2,3` (CCR-I, CCR-U, CCR-T); SMS sends `4` (CCR-E). The Seagull log must match this sequence.
 
-- [ADR 0001: Run Seagull from a patched fork in Docker](docs/adr/0001-run-seagull-from-patched-fork-in-docker.md)
-- [ADR 0002: Use Ubuntu 18.04 as the base image](docs/adr/0002-ubuntu-18-04-base-image.md)
-- [ADR 0003: Pin sources and verify downloads](docs/adr/0003-pin-sources-and-verify-downloads.md)
-- [ADR 0004: Use Ubuntu 24.04 for the runtime image](docs/adr/0004-ubuntu-24-04-runtime-image.md)
-- [ADR 0005: Provide Diameter over SCTP through an optional socat bridge](docs/adr/0005-optional-sctp-bridge-with-socat.md)
-- [ADR 0006: Convert the project dictionaries to the Seagull format with a script](docs/adr/0006-convert-project-dictionaries-with-a-script.md)
-- [Seagull Diameter documentation](https://gull.sourceforge.net/doc/diameter.html)
+#### Workbook columns
+
+- First sheet, header in row 1, canonical column names, no duplicates.
+- **Required:** `TC ID`, `CALLING NUMBER`, `ACCOUNT NUMBER`, `USAGE TYPE`, `EVENT COST ER`, `B`, `IMSI`, `RG`,
+  `DURATION`. A missing one is a schema error and the workbook is broken.
+- **Optional:** `ID`, `EVENT TYPE`, `DIRECTION`, `A`. The runner does not read them.
+- **Output:** `STATUS`, `ERROR DESC`, `SESSION ID`, `BUCKET`, `EVENT COST AR`, `EVENT COST AR (ND)`, `TC STATUS`. They
+  may be absent; the runner appends them to the result.
+- Row checks: `USAGE TYPE` must match a family variant; `ACCOUNT NUMBER` is digits only; `CALLING NUMBER` is not empty
+  (any characters); `EVENT COST ER` is a number. Depending on the template: `B` is not empty when the template uses it
+  (any characters); `IMSI` is digits when the template uses it; `DURATION` is an integer above zero for voice and data;
+  `RG` is digits when the template uses `RATING_GROUP`, and may be empty when the variant has a default. An invalid row
+  is broken and is not sent to the OCS.
+- To create an empty workbook with the schema: `python ddrs.pyz xlsx-template <file.xlsx>`. To check the whole
+  repository without sending anything: `python ddrs.pyz validate <workbook.xlsx | folder>`.
+
+Verdicts and the Allure layout: see [Verdicts and Allure](#verdicts-and-allure).
+
+### Local bulk run (`ddrs.pyz`)
+
+`ddrs.pyz` is the committed archive [`dist/ddrs.pyz`](dist/ddrs.pyz). Rebuild it after changing `ddrs-tools/` with
+`ddrs-scripts/build-pyz.sh` (it vendors the pinned dependencies from the Python that runs it, so the machine that runs
+the archive needs no `pip install`; it still needs a local Seagull binary, see `--seagull` below).
+
+A developer machine runs a workbook with the runner's own code:
+
+```sh
+python ddrs.pyz run <workbook.xlsx | folder> [--env FILE] [--seagull PATH] [--results DIR] [--dry-run]
+python ddrs.pyz validate <workbook.xlsx | folder>
+python ddrs.pyz xlsx-template <file.xlsx>
+python ddrs.pyz --version
+```
+
+- `--dry-run` renders every row and sends nothing. The result is not written next to the input.
+- The Seagull binary comes from `--seagull` or `SEAGULL_BINARY`.
+- The run budget is 1800 s unless `ATP_RUN_TIMEOUT_SECONDS` is set.
+- On Windows, Seagull needs a real console, otherwise the rows break with `Fatal: Keyboard`. From `cmd`/PowerShell the
+  console is inherited. From Git Bash, an IDE terminal or a pipe (stdin is not a console) Seagull is started through
+  `cmd.exe` in its own windowless console. `SEAGULL_CONSOLE=inherit|hidden|window` forces a mode.
+- `ddrs.pyz` runs bulk workbooks only. Template scenarios need the container runner.
+
+## Environment
+
+Exactly one source: `$TMP_DIR/environment-configuration.json`, produced by
+`scripts/render-environment-configuration.sh`. The runner fails if it is missing, not valid JSON or has
+unresolved `${VAR}` placeholders. Passwords, tokens and secrets are redacted from every report and error.
+
+The runner uses these systems: `ddrs.DIAMETER` (`host`, `port`, `transport=tcp`, `destinationRealm`,
+optional `destinationHost`) for the peer, `ddrs.ECA` for bulk cost checks, and whatever `params.py`
+asks for through `ctx.connection()`.
+
+## Parameter layers
+
+Lowest to highest priority:
+
+1. Built-ins: `RUN_ID`, `CHARGING_ID_HEX`, `EVENT_TIMESTAMP`, and default `ORIGIN_HOST`, `ORIGIN_REALM`,
+   `ORIGIN_IP_HEX`.
+2. `parameters.json` of the scenario (own folder, then `shared-ddrs/`).
+3. The hook's returned dict.
+4. Environment overrides `ORIGIN_HOST`, `ORIGIN_REALM`, `ORIGIN_IP`.
+5. Endpoint from the environment: `OCS_HOST`, `OCS_PORT`, `DESTINATION_REALM`, `DESTINATION_HOST`.
+
+Values are XML-escaped. Control characters, `@@` and `$(` are rejected. A parameter that no template
+uses is reported as a warning in the step. Bulk workbooks do not use this layer; they take values from the family and
+the row.
+
+## Verdicts and Allure
+
+- One Allure result per scenario, all in `ALLURE_RESULTS_DIR` (`/results/allure-results`). They share one
+  `environment.properties` and one `executor.json`.
+- Each result has two steps: parameters and rendering, then the Seagull session.
+- A scenario passes when Seagull exits with 0 and each `<log format="DDRS_...">` checkpoint in the
+  scenario appears exactly as often as it is declared. A scenario with no checkpoints gets a warning and uses the exit
+  code only.
+- `failed`: Seagull exit code is non-zero, the session timed out, or a checkpoint count is wrong.
+- `broken`: setup, hook, template or infrastructure errors. Runs that were not started because the total
+  time budget was used are also broken. The message names the variable and says how to raise it.
+- Exit code: `0` all passed, `1` any failed, `2` any broken.
+- Attachments: a `passed` case has none by default (`DEBUG_DDRS_MODE=false`). A `failed` or `broken` case keeps
+  its attachments (`scenario.xml`, `seagull.log`, Diameter messages), and they
+  are uploaded to S3 with `allure-results`. Set `DEBUG_DDRS_MODE=true` to keep the attachments of every case.
+
+## Kubernetes deployment
+
+`app-chart` runs one Job per release. Required value: `ATP_TESTS_GIT_REPO_URL`. Pass selections with
+`TEST_PARAMS`, and add `DDRS_CONFIG`, `DDRS_DICTIONARY`, `SEAGULL_TIMEOUT_SECONDS` or `ATP_RUN_TIMEOUT_SECONDS`
+through `extraEnv`. The chart default for `ATP_RUN_TIMEOUT_SECONDS` is `420`. The Job deadline is
+`ATP_RUN_TIMEOUT_SECONDS + 300`. `/results` is an `emptyDir` unless `results.existingClaim` is set.
+The ATP storage, report and upload contract is unchanged.
+
+Use a new release name for each run. A completed Job is not re-executed by an unchanged `helm upgrade`.
+
+## Build and publication
+
+The repository holds three images:
+
+| Image | Sources | Built by |
+| --- | --- | --- |
+| `qubership-testing-platform-ddrs-runner` (the runner) | repository root, `Dockerfile` | `Build and Publish Docker Image`, on every push and pull request; `Build and Publish Release Docker Image` for releases |
+| `qubership-testing-platform-ddrs-runner-transfer` | `docker-transfer/Dockerfile` (carries the shared `scripts/` for delivery; not a runtime image) | `Build and Publish Docker Image`, same workflow as the runner |
+| `seagull` (the Seagull base of the runner) | [`seagull/`](seagull/README.md) | `Build and Publish Seagull Docker Image`, run by hand; `Build and Smoke Test Seagull Image` checks changes in `seagull/` |
+
+The runner copies the Seagull binary from the public Seagull image. `SEAGULL_BASE_IMAGE` at the top of the `Dockerfile`
+pins it by digest, with the tag recorded in a comment beside it. To change Seagull, change `seagull/`, run the Seagull
+publication workflow, then set the new tag and digest in the `Dockerfile`.
+
+Build the runner from the repository root. The build copies the `scripts` Git submodule, so clone with
+`--recurse-submodules` or run `git submodule update --init scripts` after a plain clone. All build arguments have
+defaults, so this is enough:
+
+```sh
+docker build -t ddrs-runner:local .
+```
+
+To override a base image or the package index:
+
+```sh
+docker build \
+  --build-arg SEAGULL_BASE_IMAGE=ghcr.io/netcracker/seagull:<tag> \
+  --build-arg PYTHON_BASE_IMAGE=python:3.12-slim-bookworm \
+  --build-arg PYTHON_PACKAGE_INDEX=https://pypi.org/simple \
+  -t ddrs-runner:local .
+```
+
+`SEAGULL_BASE_IMAGE` must be a public image published by the Seagull workflow or built locally from `seagull/`
+(`docker build -t seagull:local seagull`). Use named tags or `@sha256:` digest pins for base images.
+
+Python packages are installed from `PYTHON_PACKAGE_INDEX` at build time, with `--only-binary=:all:`.
+`requirements.txt` pins `cassandra-driver==3.29.2`, `openpyxl==3.1.5` and `et-xmlfile==2.0.0`. The Cassandra
+version was not validated against that index and must be confirmed in the first build.
+
+## Runner layout
+
+The runner modules live in `ddrs-tools/`:
+
+| Module | Role |
+| --- | --- |
+| `ddrs_engine.py` | Entry point for the container, started by `ddrs-test-runner.sh` |
+| `ddrs_contract.py` | Scope discovery, selection grammar, path safety, shared-file chain |
+| `ddrs_render.py`, `ddrs_families.py` | Template rendering; bulk family catalog and rendering |
+| `ddrs_bulk.py`, `ddrs_xlsx.py`, `ddrs_eca.py` | Bulk pipeline, workbook I/O, ECA client |
+| `ddrs_seagull.py`, `ddrs_decode.py`, `ddrs_allure.py` | Seagull adapter, Diameter log decoding, Allure output |
+| `ddrs_cli.py`, `ddrs_version.py` | Local `ddrs.pyz` tool and version stamp |
+
+`ddrs-scripts/` builds the local `ddrs.pyz` archive (`dist/ddrs.pyz`). `seagull_launch.py` and `seagull.sh` stay at the
+root of the image. `scripts/` is the shared Git submodule copied to `/scripts`.
+
+## Local tests
+
+```sh
+pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+Python 3.10 or newer is required (`ddrs_contract.py` uses `X | None` annotations). The tests need `openpyxl`;
+without it `tests/test_pyz.py` fails at import.
+
+These tests cover selection grammar, path safety, template rendering, bulk families, verdicts, hook isolation,
+the time budget and redaction, and the multi-scenario Allure output. Seagull, ECA and Cassandra are mocked.
+The scenario tests in the test repository run with `DDRS_RUNNER_DIR` set to this checkout.
+
+## Local container run
+
+```sh
+docker run --rm \
+  -e ATP_TESTS_GIT_REPO_URL=... -e ATP_TESTS_GIT_TOKEN=... \
+  -e TEST_PARAMS='{"execution_list":[{"type":"scope","name":"lte-smoke"}]}' \
+  --mount "type=bind,src=$RESULTS_PATH,dst=/results" \
+  "$RUNNER_IMAGE_REPOSITORY:$RUNNER_IMAGE_TAG"
+```
+
+Create the results directory with write access for UID 1007 first.

@@ -1,0 +1,47 @@
+---
+# Builds and publishes the Seagull image (seagull/Dockerfile) to ghcr.io. Run it by hand when seagull/ changes.
+# The runner image takes its Seagull binary from this image: after the run, set the new tag and digest in
+# SEAGULL_BASE_IMAGE at the top of the root Dockerfile.
+name: Build and Publish Seagull Docker Image
+run-name: "Seagull image from ${{ github.ref_name }} #${{ github.run_number }}"
+
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Replace slash in service branch
+        run: |
+          service_branch="${GITHUB_REF_NAME//\//_}"
+          echo "Branch is: $service_branch"
+          echo "SERVICE_BRANCH=$service_branch" >> "$GITHUB_ENV"
+
+      - name: Metadata
+        id: metadata
+        uses: netcracker/qubership-workflow-hub/actions/metadata-action@cdfcd0a8abd7ba80d7a04a4e9debfb4e24995f1a # v3.0.1
+        with:
+          default-template: '{{ref-name}}-{{timestamp}}'
+
+      - name: Build and Publish Docker Image
+        uses: netcracker/qubership-workflow-hub/actions/docker-action@cdfcd0a8abd7ba80d7a04a4e9debfb4e24995f1a # v3.0.1
+        with:
+          ref: ${{ github.ref }}
+          tags: ${{ steps.metadata.outputs.result }}, ${{ env.SERVICE_BRANCH }}_latest
+          component: '{"name": "seagull", "file": "./seagull/Dockerfile", "context": "./seagull"}'
+          platforms: linux/amd64
+          dry-run: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
