@@ -15,6 +15,16 @@
   "platformAutomerge": false,
   "packageRules": [
     {
+      "description": "Do not bump the Python version that actions/setup-python installs; it is managed manually",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "actions/python-versions"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Pin GitHub Actions digests without release age delay and automerge immediately",
       "matchManagers": [
         "github-actions"
