@@ -33,6 +33,7 @@ the family catalog itself is read by ddrs_families.load_catalog, not here.
 
 import json
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -101,7 +102,7 @@ def parse_selection(raw):
     try:
         data = json.loads(text)
     except ValueError as error:
-        raise ValueError("TEST_PARAMS is not valid JSON") from error
+        raise ValueError(f"TEST_PARAMS is not valid JSON: {error}") from error
     items = data.get("execution_list") if isinstance(data, dict) else None
     if not isinstance(items, list) or not items:
         raise ValueError("TEST_PARAMS must contain a non-empty execution_list")
@@ -224,7 +225,7 @@ def _discover(root, kind):
 
 
 def _new_steps(directory):
-    """Steps of a generated-layout folder in file-name order: (client xml, template, values).
+    """Steps of a generated-layout folder in step-number order: (client xml, template, values).
 
     A step may come with NN-*.client.xml.tpl and NN-*.client.xml.values; then the template is rendered.
     Returns [] when the folder is not in the generated layout.
@@ -233,7 +234,9 @@ def _new_steps(directory):
     if scenario_dir.is_symlink() or not scenario_dir.is_dir():
         return []
     steps = []
-    for path in sorted(scenario_dir.iterdir(), key=lambda item: item.name):
+    # Sort on the leading number when the file names carry one, so unpadded numbers keep the
+    # declared order (2- runs before 10-); plain names sort by name as before.
+    for path in sorted(scenario_dir.iterdir(), key=_step_order):
         if not _is_file(path) or not NEW_STEP.fullmatch(path.name):
             continue
         template = scenario_dir / (path.name + ".tpl")
@@ -241,6 +244,12 @@ def _new_steps(directory):
         has_template = _is_file(template)
         steps.append((path, template if has_template else None, values if has_template and _is_file(values) else None))
     return steps
+
+
+def _step_order(item):
+    """Files sort on their leading number, so 2- runs before 10- even unpadded; plain names follow."""
+    match = re.match(r"(\d+)-", item.name)
+    return (int(match.group(1)) if match else sys.maxsize, item.name)
 
 
 def _checked(root, path):

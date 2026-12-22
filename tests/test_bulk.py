@@ -146,6 +146,14 @@ class JudgeSeagullTest(unittest.TestCase):
         verdict, _ = ddrs_bulk.judge_seagull(self.outcome("Fatal: Keyboard"), ("4",))
         self.assertEqual(verdict, "broken")
 
+    def test_console_fatal_keyboard_without_a_log_is_broken(self):
+        verdict, message = ddrs_bulk.judge_seagull(
+            ddrs_bulk.SeagullOutcome(exit_code=1, log_text="", console_text="Fatal: Keyboard\n", log_path=None),
+            ("1", "2", "3"),
+        )
+        self.assertEqual(verdict, "broken")
+        self.assertIn("Seagull needs a real console", message)
+
     def test_rejected_result_code_is_failed(self):
         text = "|M| [Result-Code\n|M|   ] = [4012]\n"
         verdict, message = ddrs_bulk.judge_seagull(self.outcome(text), ("4",))
@@ -424,6 +432,31 @@ class ExecuteTest(unittest.TestCase):
         self.assertIn("NOT_A_TOKEN", first["message"])
         second = next(case for case in cases if case["id"] == "row-3")
         self.assertIn("no log produced", second["message"])
+
+    def test_console_log_is_attached_when_no_usage_log_exists(self):
+        source = self.workbook([VOICE_ROW])
+        seagull = MagicMock(
+            return_value=ddrs_bulk.SeagullOutcome(
+                exit_code=1, log_text="", console_text="Unable to open file logs/usage\n", log_path=None
+            )
+        )
+        statuses, cases, _eca = self.run_execute(source, (FIXTURES,), seagull)
+        self.assertEqual(statuses, ["broken"])
+        self.assertEqual([item["name"] for item in cases[0]["attachments"]], ["scenario.xml", "console.log"])
+        self.assertIn("Seagull could not open its log file", cases[0]["message"])
+
+    def test_exhausted_peer_retries_mark_the_row_broken_not_failed(self):
+        source = self.workbook([VOICE_ROW])
+        conflict = ddrs_bulk.SeagullOutcome(
+            exit_code=0, log_text="|M| [Result-Code\n|M|   ] = [5012]\n", console_text="", log_path=Path("x.log")
+        )
+        seagull = MagicMock(return_value=conflict)
+        statuses, cases, _eca = self.run_execute(source, (FIXTURES,), seagull)
+        self.assertEqual(statuses, ["broken"])
+        self.assertEqual(seagull.call_count, 1 + len(ddrs_bulk.PEER_RETRY_DELAYS))
+        self.assertEqual(cases[0]["status"], "broken")
+        self.assertIn("still holds the previous peer", cases[0]["message"])
+        self.assertIn(f"(after {1 + len(ddrs_bulk.PEER_RETRY_DELAYS)} attempts)", cases[0]["message"])
 
     def test_invalid_family_breaks_the_whole_workbook_once(self):
         bulk = Path(tempfile.mkdtemp(dir=self.root)) / "bulk"
