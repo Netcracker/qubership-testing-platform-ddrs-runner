@@ -1,7 +1,7 @@
 ---
 # Builds and publishes the Seagull image (seagull/Dockerfile) to ghcr.io. Run it by hand when seagull/ changes.
-# The runner image takes its Seagull binary from this image: after the run, set the new tag in SEAGULL_BASE_IMAGE
-# at the top of the root Dockerfile.
+# The runner image takes its Seagull binary from this image: after the run, set the new tag and digest in
+# SEAGULL_BASE_IMAGE at the top of the root Dockerfile.
 name: Build and Publish Seagull Docker Image
 run-name: "Seagull image from ${{ github.ref_name }} #${{ github.run_number }}"
 

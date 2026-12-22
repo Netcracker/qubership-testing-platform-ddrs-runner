@@ -2,3 +2,4 @@
 *.cmd text eol=crlf
 *.py text eol=lf
 *.bats text eol=lf
+*.pyz binary

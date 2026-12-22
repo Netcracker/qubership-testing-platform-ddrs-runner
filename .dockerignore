@@ -7,8 +7,5 @@
 !requirements.txt
 !ddrs-tools/
 !ddrs-tools/**
-# The contract catalog: ddrs_catalog.py reads ../contract/ddrs-external-contract.json at import time.
-!contract/
-!contract/ddrs-external-contract.json
 !scripts/
 !ddrs-test-runner.sh

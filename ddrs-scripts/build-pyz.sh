@@ -20,4 +20,9 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec python3 "${here}/build_pyz.py" "$@"
+# python3 does not exist on a default Windows Python installation; python does not exist on a bare Linux.
+if command -v python >/dev/null 2>&1; then
+  exec python "${here}/build_pyz.py" "$@"
+else
+  exec python3 "${here}/build_pyz.py" "$@"
+fi

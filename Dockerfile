@@ -1,6 +1,9 @@
 # Seagull image built from seagull/Dockerfile of this repository by the "Build and Publish Seagull Docker Image" workflow.
-# Bump the tag here after publishing a new one.
-ARG SEAGULL_BASE_IMAGE=ghcr.io/netcracker/seagull:main-20261218091804
+# Pinned by digest so a rebuild cannot silently pick up a different Seagull build; this extends
+# ADR-0003's pin-and-verify decision from the Seagull sources to the runner's base image.
+# Update the digest together with the tag after publishing a new one.
+# main-20261218091804 = sha256:81386dcb6eb1c9f6f2cfae2048212a35d87ad56c5bcc2f55956e9887d499bbd4
+ARG SEAGULL_BASE_IMAGE=ghcr.io/netcracker/seagull@sha256:81386dcb6eb1c9f6f2cfae2048212a35d87ad56c5bcc2f55956e9887d499bbd4
 ARG PYTHON_BASE_IMAGE=python:3.12-slim-bookworm
 ARG PYTHON_PACKAGE_INDEX=https://pypi.org/simple
 

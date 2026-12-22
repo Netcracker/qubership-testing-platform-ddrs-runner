@@ -7,6 +7,7 @@
 __pycache__/
 .pytest_cache/
 allure-results
+ddrs-results/
 .idea
 input-check
 email-notification-generated
