@@ -22,6 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ddrs-tools"))
 
@@ -37,10 +38,12 @@ if not HAVE_OPENPYXL:
 
 import ddrs_bulk  # noqa: E402
 import ddrs_contract  # noqa: E402
+import ddrs_decode  # noqa: E402
 import ddrs_families  # noqa: E402
 import ddrs_xlsx  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "bulk"
+ROOT = Path(__file__).resolve().parents[1]
 VOICE_ROW = {
     "ID": "1",
     "TC ID": "EXAMPLE_Special_VMO_001",
@@ -487,6 +490,60 @@ class PeerConflictTest(unittest.TestCase):
 
     def test_retry_delays_are_bounded(self):
         self.assertEqual(ddrs_bulk.PEER_RETRY_DELAYS, (10, 20, 40))
+
+
+class RealLogPinsTest(unittest.TestCase):
+    """Verdict functions and decode_log, pinned to a captured bulk log (timelog format).
+
+    The fixture is a real bulk session of the Example environment: CER/CEA, CCR-I/CCA-I, CCR-U/CCA-U
+    and CCR-T/CCA-T with Result-Code 2001 everywhere. The engine's captured session id comes from
+    the notimelog log (tests/test_engine.py).
+    """
+
+    LOG = (ROOT / "tests" / "fixtures" / "logs" / "seagull-bulk-timelog.log").read_text(encoding="utf-8")
+    DICTIONARY = (ROOT / "tests" / "fixtures" / "bulk" / "dictionary.xml").read_bytes()
+
+    def test_ccr_sequence_of_the_captured_log_is_initial_update_termination(self):
+        self.assertEqual(ddrs_bulk.ccr_sequence(self.LOG), ["1", "2", "3"])
+
+    def test_result_codes_of_the_captured_log_are_all_2001(self):
+        self.assertEqual(ddrs_bulk.result_codes(self.LOG), [2001] * 7)
+
+    def test_decode_log_titles_of_the_captured_log(self):
+        dictionary = ddrs_decode.load_dictionary(self.DICTIONARY)
+        titles = [title for title, _xml in ddrs_decode.decode_log(self.LOG, dictionary)]
+        self.assertEqual(
+            titles,
+            [
+                "001 sent CER",
+                "001 received CEA",
+                "002 sent CCR-I",
+                "002 received CCA-I",
+                "003 sent CCR-U",
+                "003 received CCA-U",
+                "004 sent CCR-T",
+                "004 received CCA-T",
+            ],
+        )
+
+    def test_the_decoded_ccr_i_carries_the_request_type_and_the_session_id(self):
+        dictionary = ddrs_decode.load_dictionary(self.DICTIONARY)
+        decoded = dict(ddrs_decode.decode_log(self.LOG, dictionary))
+        root = ElementTree.fromstring(decoded["002 sent CCR-I"])
+        names = [child.tag for child in root]
+        self.assertIn("CC-Request-Type", names)
+        self.assertIn("Session-Id", names)
+        values = {child.tag: child.text for child in root}
+        self.assertEqual(values["CC-Request-Type"], "1")
+
+    def test_a_notimelog_log_decodes_to_nothing_and_verdict_functions_still_work(self):
+        # The engine-style log (message lines starting with |M|) is not decoded; the verdict
+        # functions read the text position-independently, so they still work.
+        notimelog = (ROOT / "tests" / "fixtures" / "logs" / "seagull-bulk-notimelog.log").read_text(encoding="utf-8")
+        dictionary = ddrs_decode.load_dictionary(self.DICTIONARY)
+        self.assertEqual(ddrs_decode.decode_log(notimelog, dictionary), [])
+        self.assertEqual(ddrs_bulk.ccr_sequence(notimelog), ["1", "2", "3"])
+        self.assertEqual(ddrs_bulk.result_codes(notimelog), [2001] * 7)
 
 
 class CostCheckFloorTest(unittest.TestCase):

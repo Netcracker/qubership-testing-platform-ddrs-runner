@@ -20,8 +20,10 @@ Behaviour kept from the JavaScript client:
   - fromDtm may not be later than the server clock, so the window start is clamped to "now";
   - times are sent in the ECA zone as ISO-8601 with an explicit offset, e.g. +03:00.
 
-Draft (unstable): the regular expressions and attribute indexes follow the ECA response of the
-Example environment; they are pinned by tests/test_eca.py.
+The regular expressions and attribute indexes are pinned by tests/test_eca.py against a captured
+response of the Example environment. The eventDtm values of the response are ECA-zone local (the
+capture carries +03:00), while the runner's stamps are UTC; find_event_for_session shifts the
+stamp into the ECA zone before comparing.
 """
 
 import base64
@@ -111,16 +113,22 @@ def fault_string(body):
 
 
 def split_events(body):
-    """One raw block per costed event; a self-closing or missing array yields []."""
+    """One raw block per costed event, attribute-less (self-closing included) `<ns:a>` blocks included.
+
+    A self-closing or missing array yields [] (no events that day). An open array without event
+    blocks, or without a closing tag, is a malformed response and raises ValueError.
+    """
     open_tag = re.search(r"<([A-Za-z0-9]+):costedEventDataArray(\s*/)?>", body)
     if not open_tag or open_tag.group(2):
         return []
     start = open_tag.end()
     close = body.find(f"</{open_tag.group(1)}:costedEventDataArray>", start)
     if close == -1:
-        return []
+        raise ValueError("ECA response has a costedEventDataArray without a closing tag")
     inner = body[start:close]
-    starts = [m.start() for m in re.finditer(r"<([A-Za-z0-9]+):a\s[^>]*>", inner)]
+    starts = [m.start() for m in re.finditer(r"<([A-Za-z0-9]+):a(?:\s[^>]*)?/?>", inner)]
+    if not starts:
+        raise ValueError("ECA response has a costedEventDataArray without event blocks")
     blocks = []
     for index, begin in enumerate(starts):
         end = starts[index + 1] if index + 1 < len(starts) else len(inner)
@@ -156,13 +164,19 @@ def event_bucket(event):
     return "" if name in ("", "NULL") else name
 
 
-def find_event_for_session(events, session_id, event_dtm=None):
-    """The event carrying the Session-Id; when several match, prefer the one with the same timestamp."""
+def find_event_for_session(events, session_id, event_dtm=None, offset_hours=0):
+    """The event carrying the Session-Id; when several match, prefer the one with the same timestamp.
+
+    event_dtm is the runner's UTC "YYYY-MM-DD HH:MM:SS" stamp and offset_hours the ECA zone: the
+    eventDtm values of the response are ECA-zone local (the captured Example response carries
+    +03:00), so the stamp is shifted into that zone before the comparison.
+    """
     if not session_id:
         return None
     matches = [e for e in events if event_session_id(e, session_id) == session_id]
     if len(matches) > 1 and event_dtm:
-        wanted = event_dtm.replace(" ", "T")[:19]
+        moment = datetime.strptime(event_dtm, "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
+        wanted = (moment + timedelta(hours=offset_hours)).strftime("%Y-%m-%dT%H:%M:%S")
         for event in matches:
             if event["eventDtm"].startswith(wanted):
                 return event

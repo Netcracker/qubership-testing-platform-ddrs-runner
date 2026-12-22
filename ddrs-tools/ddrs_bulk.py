@@ -186,6 +186,8 @@ def run_seagull(binary, work, timeout):
         "logs/usage",
         "-llevel",
         "A",
+        # No -notimelog: the timestamp prefix of every line is what ddrs_decode's line patterns
+        # anchor on (the engine passes -notimelog because its parser reads |U| rows from the start).
     ]
     try:
         code = ddrs_seagull.launch(command, work, console, timeout)
@@ -634,7 +636,9 @@ class Pipeline:
                 for state in items:
                     if id(state) in resolved:
                         continue
-                    event = ddrs_eca.find_event_for_session(last.events, state.session_id, state.timestamp)
+                    event = ddrs_eca.find_event_for_session(
+                        last.events, state.session_id, state.timestamp, self.profile.eca_offset_hours
+                    )
                     if event is not None:
                         resolved[id(state)] = event
             if last.ok:
