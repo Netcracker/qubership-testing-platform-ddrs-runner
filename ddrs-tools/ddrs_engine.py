@@ -304,7 +304,12 @@ def execute_run(run, peer, environment_file, results, secrets, seagull_timeout):
 
 
 def session_id_from_log(text):
-    """Seagull wraps long log lines into fixed-width rows: |U|[CCR-I part1] |U|[part2]. Rejoin them."""
+    """Seagull wraps long log lines into fixed-width rows: |U|[CCR-I part1] |U|[part2]. Rejoin them.
+
+    The wrap format is pinned by tests/test_engine.py against a captured log, where the Session-Id
+    splits over two rows and the block ends at the next non-|U| row (the rows after a started block
+    that name DDRS_ or CCR- checkpoints also end it, a rule the capture does not exercise).
+    """
     parts = None
     for row in text.splitlines():
         match = re.match(r"\|U\|\[(.*?)\s*\]\s*$", row)

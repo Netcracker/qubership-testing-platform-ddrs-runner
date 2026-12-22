@@ -29,6 +29,7 @@ import ddrs_environment  # noqa: E402
 import ddrs_hook  # noqa: E402
 import ddrs_render  # noqa: E402
 
+ROOT = Path(__file__).resolve().parents[1]
 PASSWORD = "s3cret-pass"
 ENV_DOC = {
     "systems": [
@@ -444,6 +445,19 @@ class EngineTests(unittest.TestCase):
         with patch.object(engine, "execute_seagull", side_effect=capture):
             self.assertEqual(engine.run(), 0)
         self.assertIn('sub="555666777"', seen["scenario"])
+
+
+class SessionIdFromLogTest(unittest.TestCase):
+    """session_id_from_log, pinned to the captured engine-style log (notimelog, |U| rows)."""
+
+    LOG = (ROOT / "tests" / "fixtures" / "logs" / "seagull-bulk-notimelog.log").read_text(encoding="utf-8")
+
+    def test_the_wrapped_session_id_is_rejoined_across_two_rows(self):
+        # Seagull wraps the id over "|U|[CCR-I ...100000]" and "|U|[00;4112858317 ...]"; the block
+        # ends at the next non-|U| row (the |M|Send [[CCR row that follows the wrap here).
+        self.assertEqual(
+            engine.session_id_from_log(self.LOG), "node0001.ocs.example.com;8610638058;10000000;4112858317"
+        )
 
 
 class HookReadObjectTest(unittest.TestCase):

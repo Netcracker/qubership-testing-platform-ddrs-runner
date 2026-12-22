@@ -34,6 +34,11 @@ decode_log() is used by ddrs_bulk. Run this file directly to write one file per 
 
     python ddrs_decode.py LOG [--out FOLDER] [--dictionary PATH]
                           [--numbering step|sequence] [--format steps|avp]
+
+The line patterns anchor on the Seagull message format with a timelog timestamp
+("2026-12-22.15:09:44.056|M|Send [[CER") - what the bulk runner produces, pinned by
+tests/test_bulk.py against a captured log. The notimelog form (message lines starting with |M|)
+is not parsed.
 """
 
 from __future__ import annotations

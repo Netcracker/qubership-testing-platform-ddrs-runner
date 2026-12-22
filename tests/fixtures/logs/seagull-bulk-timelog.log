@@ -1,0 +1,909 @@
+2026-12-22.15:09:43.823|A|START log
+2026-12-22.15:09:43.824|A|Platform use LITTLE_ENDIAN coding
+2026-12-22.15:09:43.824|A|Integer32 Type size is: 8
+2026-12-22.15:09:43.824|A|Integer64 Type size is: 8
+2026-12-22.15:09:43.824|A|Configuration data:
+                       | |option_log_file  [logs/usage]
+                       | |option_conf_file [conf.client.xml]
+                       | |option_dico_file [dictionary.xml]
+                       | |option_scen_file [scenario.xml]
+                       | |log_stat_file    [logs/client-stat.csv]
+                       | |option_log_level [A]
+                       | |option_bg_mode   [false]
+                       | |call_rate        [1]
+                       | |burst_limit      [0]
+                       | |max_send         [200]
+                       | |max_receive      [200]
+                       | |select_timeout   [10]
+                       | |max_simult_calls [2000]
+                       | |call_timeout_ms  [60000]
+                       | |msg_buffer_size  [4096]
+                       | |display_period   [1]
+                       | |log_stat_period  [1]
+                       | |resp_time_repart [50,75,100,150,300,5000]
+                       | |number_calls     [1]
+                       | |notimelog        [false]
+                       | |msg check        [false]
+                       | |msg check mask   [P]
+                       | |check behaviour  [warning]
+                       | |call rate scale  [1]
+                       | |model traffic    [best-effort]
+                       | |external data file    [none]
+                       | |external data select  [sequential]
+2026-12-22.15:09:43.825|A|PID [80]
+2026-12-22.15:09:44.056|M|Send [[CER
+                       |M|[protocol-version] = [ 1]
+                       |M|[msg-length] = [ 0]
+                       |M|[flags] = [ 128]
+                       |M|[cmd-code] = [ 257]
+                       |M|[application-id] = [ 0]
+                       |M|[HbH-id] = [ 0]
+                       |M|[EtE-id] = [ 0]
+                       |M| [Origin-Host
+                       |M| (avp-code = 264)(flags = 64)] = [
+                       |M| 73 65 61 67 75 6c 6c 2e 65 78 2e 65 78 61 6d 70 
+                       |M| 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Origin-Realm
+                       |M| (avp-code = 296)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Host-IP-Address
+                       |M| (avp-code = 257)(flags = 64)] = [
+                       |M| 00 01 7f 00 00 01 
+                       |M| ]
+                       |M| [Vendor-Id
+                       |M| (avp-code = 266)(flags = 64)] = [10415]
+                       |M| [Product-Name
+                       |M| (avp-code = 269)(flags = 0)] = [
+                       |M| 41 43 4d 45 20 34 47 20 56 6f 69 63 65 20 43 6c 
+                       |M| 69 65 6e 74 
+                       |M| ]
+                       |M| [Supported-Vendor-Id
+                       |M| (avp-code = 265)(flags = 64)] = [10415]
+                       |M| [Vendor-Specific-Application-Id
+                       |M| (avp-code = 260)(flags = 64)] = [
+                       |M| | [Vendor-Id
+                       |M| | (avp-code = 266)(flags = 64)] = [10415]
+                       |M| | [Auth-Application-Id
+                       |M| | (avp-code = 258)(flags = 64)] = [4]
+                       |M| ]
+                       |M| [Auth-Application-Id
+                       |M| (avp-code = 258)(flags = 64)] = [4]
+                       |M| [Firmware-Revision
+                       |M| (avp-code = 267)(flags = 64)] = [1]
+                       |M|]]
+2026-12-22.15:09:44.056|B|Buffer sent size [200]
+                       |B|01 00 00 c8 80 00 01 01 00 00 00 00 00 00 00 00 
+                       |B|00 00 00 00 00 00 01 08 40 00 00 1e 73 65 61 67 
+                       |B|75 6c 6c 2e 65 78 2e 65 78 61 6d 70 6c 65 2e 63 
+                       |B|6f 6d 00 00 00 00 01 28 40 00 00 16 65 78 2e 65 
+                       |B|78 61 6d 70 6c 65 2e 63 6f 6d 00 00 00 00 01 01 
+                       |B|40 00 00 0e 00 01 7f 00 00 01 00 00 00 00 01 0a 
+                       |B|40 00 00 0c 00 00 28 af 00 00 01 0d 00 00 00 1c 
+                       |B|41 43 4d 45 20 34 47 20 56 6f 69 63 65 20 43 6c 
+                       |B|69 65 6e 74 00 00 01 09 40 00 00 0c 00 00 28 af 
+                       |B|00 00 01 04 40 00 00 20 00 00 01 0a 40 00 00 0c 
+                       |B|00 00 28 af 00 00 01 02 40 00 00 0c 00 00 00 04 
+                       |B|00 00 01 02 40 00 00 0c 00 00 00 04 00 00 01 0b 
+                       |B|40 00 00 0c 00 00 00 01 
+2026-12-22.15:09:44.646|B|Buffer received size [264]
+                       |B|01 00 01 08 00 00 01 01 00 00 00 00 00 00 00 00 
+                       |B|00 00 00 00 00 00 01 0c 40 00 00 0c 00 00 07 d1 
+                       |B|00 00 01 01 40 00 00 0e 00 01 c0 00 02 57 00 00 
+                       |B|00 00 01 08 40 00 00 1b 63 75 62 65 2e 65 78 2e 
+                       |B|65 78 61 6d 70 6c 65 2e 63 6f 6d 00 00 00 01 28 
+                       |B|40 00 00 16 65 78 2e 65 78 61 6d 70 6c 65 2e 63 
+                       |B|6f 6d 00 00 00 00 01 0a 40 00 00 0c 00 00 aa 59 
+                       |B|00 00 01 0d 00 00 00 16 4e 65 74 43 72 61 63 6b 
+                       |B|65 72 20 4f 43 53 00 00 00 00 01 04 40 00 00 20 
+                       |B|00 00 01 02 40 00 00 0c 00 00 00 04 00 00 01 0a 
+                       |B|40 00 00 0c 00 00 28 af 00 00 01 09 40 00 00 0c 
+                       |B|00 00 02 9a 00 00 01 09 40 00 00 0c 00 00 28 af 
+                       |B|00 00 01 09 40 00 00 0c 00 00 32 db 00 00 01 09 
+                       |B|40 00 00 0c 00 00 15 9f 00 00 01 09 40 00 00 0c 
+                       |B|00 00 34 6d 00 00 01 09 40 00 00 0c 00 00 00 0b 
+                       |B|00 00 01 2b 40 00 00 0c 00 00 00 00 00 00 01 0b 
+                       |B|00 00 00 0c 00 11 07 32 
+2026-12-22.15:09:44.647|M|Received [[CER
+                       |M|[protocol-version] = [ 1]
+                       |M|[msg-length] = [ 264]
+                       |M|[flags] = [ 0]
+                       |M|[cmd-code] = [ 257]
+                       |M|[application-id] = [ 0]
+                       |M|[HbH-id] = [ 0]
+                       |M|[EtE-id] = [ 0]
+                       |M| [Result-Code
+                       |M| (avp-code = 268)(flags = 64)] = [2001]
+                       |M| [Host-IP-Address
+                       |M| (avp-code = 257)(flags = 64)] = [
+                       |M| 00 01 c0 00 02 57 
+                       |M| ]
+                       |M| [Origin-Host
+                       |M| (avp-code = 264)(flags = 64)] = [
+                       |M| 63 75 62 65 2e 65 78 2e 65 78 61 6d 70 6c 65 2e 
+                       |M| 63 6f 6d 
+                       |M| ]
+                       |M| [Origin-Realm
+                       |M| (avp-code = 296)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Vendor-Id
+                       |M| (avp-code = 266)(flags = 64)] = [43609]
+                       |M| [Product-Name
+                       |M| (avp-code = 269)(flags = 0)] = [
+                       |M| 4e 65 74 43 72 61 63 6b 65 72 20 4f 43 53 
+                       |M| ]
+                       |M| [Vendor-Specific-Application-Id
+                       |M| (avp-code = 260)(flags = 64)] = [
+                       |M| | [Auth-Application-Id
+                       |M| | (avp-code = 258)(flags = 64)] = [4]
+                       |M| | [Vendor-Id
+                       |M| | (avp-code = 266)(flags = 64)] = [10415]
+                       |M| ]
+                       |M| [Supported-Vendor-Id
+                       |M| (avp-code = 265)(flags = 64)] = [666]
+                       |M| [Supported-Vendor-Id
+                       |M| (avp-code = 265)(flags = 64)] = [10415]
+                       |M| [Supported-Vendor-Id
+                       |M| (avp-code = 265)(flags = 64)] = [13019]
+                       |M| [Supported-Vendor-Id
+                       |M| (avp-code = 265)(flags = 64)] = [5535]
+                       |M| [Supported-Vendor-Id
+                       |M| (avp-code = 265)(flags = 64)] = [13421]
+                       |M| [Supported-Vendor-Id
+                       |M| (avp-code = 265)(flags = 64)] = [11]
+                       |M| [Inband-Security-Id
+                       |M| (avp-code = 299)(flags = 64)] = [0]
+                       |M| [Firmware-Revision
+                       |M| (avp-code = 267)(flags = 64)] = [1115954]
+                       |M|]
+]
+2026-12-22.15:09:44.647|V|Scenario Init    passed call-id  [0]
+2026-12-22.15:09:44.658|U|[CCR-I node0001.ocs.example.com;4615771653;100000] 
+2026-12-22.15:09:44.658|U|[00;2936755192                                   ] 
+2026-12-22.15:09:44.658|M|Send [[CCR
+                       |M|[protocol-version] = [ 1]
+                       |M|[msg-length] = [ 0]
+                       |M|[flags] = [ 128]
+                       |M|[cmd-code] = [ 272]
+                       |M|[application-id] = [ 4]
+                       |M|[HbH-id] = [ 1001]
+                       |M|[EtE-id] = [ 2001]
+                       |M| [Session-Id
+                       |M| (avp-code = 263)(flags = 64)] = [
+                       |M| 6e 6f 64 65 30 30 30 31 2e 6f 63 73 2e 65 78 61 
+                       |M| 6d 70 6c 65 2e 63 6f 6d 3b 34 36 31 35 37 37 31 
+                       |M| 36 35 33 3b 31 30 30 30 30 30 30 30 3b 32 39 33 
+                       |M| 36 37 35 35 31 39 32 
+                       |M| ]
+                       |M| [Origin-Host
+                       |M| (avp-code = 264)(flags = 64)] = [
+                       |M| 73 65 61 67 75 6c 6c 2e 65 78 2e 65 78 61 6d 70 
+                       |M| 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Origin-Realm
+                       |M| (avp-code = 296)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Destination-Realm
+                       |M| (avp-code = 283)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Auth-Application-Id
+                       |M| (avp-code = 258)(flags = 64)] = [4]
+                       |M| [Service-Context-Id
+                       |M| (avp-code = 461)(flags = 64)] = [
+                       |M| 33 32 32 36 30 40 33 67 70 70 2e 6f 72 67 
+                       |M| ]
+                       |M| [CC-Request-Type
+                       |M| (avp-code = 416)(flags = 64)] = [1]
+                       |M| [CC-Request-Number
+                       |M| (avp-code = 415)(flags = 64)] = [0]
+                       |M| [Destination-Host
+                       |M| (avp-code = 293)(flags = 64)] = [
+                       |M| 31 39 38 2e 35 31 2e 31 30 30 2e 31 30 33 
+                       |M| ]
+                       |M| [User-Name
+                       |M| (avp-code = 1)(flags = 64)] = [
+                       |M| 55 53 45 52 31 
+                       |M| ]
+                       |M| [Origin-State-Id
+                       |M| (avp-code = 278)(flags = 64)] = [3785734572]
+                       |M| [Event-Timestamp
+                       |M| (avp-code = 55)(flags = 64)] = [4006940983]
+                       |M| [Subscription-Id
+                       |M| (avp-code = 443)(flags = 64)] = [
+                       |M| | [Subscription-Id-Type
+                       |M| | (avp-code = 450)(flags = 64)] = [0]
+                       |M| | [Subscription-Id-Data
+                       |M| | (avp-code = 444)(flags = 64)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 31 
+                       |M| | ]
+                       |M| ]
+                       |M| [Subscription-Id
+                       |M| (avp-code = 443)(flags = 64)] = [
+                       |M| | [Subscription-Id-Type
+                       |M| | (avp-code = 450)(flags = 64)] = [1]
+                       |M| | [Subscription-Id-Data
+                       |M| | (avp-code = 444)(flags = 64)] = [
+                       |M| | 30 30 31 30 31 30 30 30 30 30 30 30 30 30 31 
+                       |M| | ]
+                       |M| ]
+                       |M| [Service-Parameter-Info
+                       |M| (avp-code = 440)(flags = 64)] = [
+                       |M| | [Service-Parameter-Type
+                       |M| | (avp-code = 441)(flags = 64)] = [0]
+                       |M| | [Service-Parameter-Value
+                       |M| | (avp-code = 442)(flags = 64)] = [
+                       |M| | 31 37 33 35 
+                       |M| | ]
+                       |M| ]
+                       |M| [Multiple-Services-Indicator
+                       |M| (avp-code = 455)(flags = 64)] = [1]
+                       |M| [CS-Service-Info
+                       |M| (avp-code = 270)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | [Calling-Party-Number
+                       |M| | (avp-code = 275)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 31 
+                       |M| | ]
+                       |M| | [Called-Party-Number
+                       |M| | (avp-code = 276)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 31 31 32 
+                       |M| | ]
+                       |M| | [TGPP-User-Location-Info
+                       |M| | (avp-code = 22)(flags = 128)(Vendor-ID = 10415)] = [
+                       |M| | 00 00 f1 10 00 01 00 01 
+                       |M| | ]
+                       |M| | [Call-Reference-Number
+                       |M| | (avp-code = 280)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 01 02 03 04 05 
+                       |M| | ]
+                       |M| | [MSC-Address
+                       |M| | (avp-code = 281)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 30 30 32 
+                       |M| | ]
+                       |M| | [TGPP-MS-TimeZone
+                       |M| | (avp-code = 23)(flags = 128)(Vendor-ID = 10415)] = [
+                       |M| | 21 00 
+                       |M| | ]
+                       |M| | [Location-Number
+                       |M| | (avp-code = 292)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 30 30 32 
+                       |M| | ]
+                       |M| | [VLR-Number
+                       |M| | (avp-code = 293)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 30 30 32 
+                       |M| | ]
+                       |M| ]
+                       |M| [Multiple-Services-Credit-Control
+                       |M| (avp-code = 456)(flags = 64)] = [
+                       |M| | [Service-Identifier
+                       |M| | (avp-code = 439)(flags = 64)] = [0]
+                       |M| ]
+                       |M|]]
+2026-12-22.15:09:44.658|B|Buffer sent size [628]
+                       |B|01 00 02 74 80 00 01 10 00 00 00 04 00 00 03 e9 
+                       |B|00 00 07 d1 00 00 01 07 40 00 00 3f 6e 6f 64 65 
+                       |B|30 30 30 31 2e 6f 63 73 2e 65 78 61 6d 70 6c 65 
+                       |B|2e 63 6f 6d 3b 34 36 31 35 37 37 31 36 35 33 3b 
+                       |B|31 30 30 30 30 30 30 30 3b 32 39 33 36 37 35 35 
+                       |B|31 39 32 00 00 00 01 08 40 00 00 1e 73 65 61 67 
+                       |B|75 6c 6c 2e 65 78 2e 65 78 61 6d 70 6c 65 2e 63 
+                       |B|6f 6d 00 00 00 00 01 28 40 00 00 16 65 78 2e 65 
+                       |B|78 61 6d 70 6c 65 2e 63 6f 6d 00 00 00 00 01 1b 
+                       |B|40 00 00 16 65 78 2e 65 78 61 6d 70 6c 65 2e 63 
+                       |B|6f 6d 00 00 00 00 01 02 40 00 00 0c 00 00 00 04 
+                       |B|00 00 01 cd 40 00 00 16 33 32 32 36 30 40 33 67 
+                       |B|70 70 2e 6f 72 67 00 00 00 00 01 a0 40 00 00 0c 
+                       |B|00 00 00 01 00 00 01 9f 40 00 00 0c 00 00 00 00 
+                       |B|00 00 01 25 40 00 00 16 31 39 38 2e 35 31 2e 31 
+                       |B|30 30 2e 31 30 33 00 00 00 00 00 01 40 00 00 0d 
+                       |B|55 53 45 52 31 00 00 00 00 00 01 16 40 00 00 0c 
+                       |B|e1 a5 b9 ac 00 00 00 37 40 00 00 0c ee d5 11 37 
+                       |B|00 00 01 bb 40 00 00 28 00 00 01 c2 40 00 00 0c 
+                       |B|00 00 00 00 00 00 01 bc 40 00 00 14 39 39 39 30 
+                       |B|30 30 30 30 30 30 30 31 00 00 01 bb 40 00 00 2c 
+                       |B|00 00 01 c2 40 00 00 0c 00 00 00 01 00 00 01 bc 
+                       |B|40 00 00 17 30 30 31 30 31 30 30 30 30 30 30 30 
+                       |B|30 30 31 00 00 00 01 b8 40 00 00 20 00 00 01 b9 
+                       |B|40 00 00 0c 00 00 00 00 00 00 01 ba 40 00 00 0c 
+                       |B|31 37 33 35 00 00 01 c7 40 00 00 0c 00 00 00 01 
+                       |B|00 00 01 0e c0 00 00 c0 00 00 34 6d 00 00 01 13 
+                       |B|c0 00 00 18 00 00 34 6d 39 39 39 30 30 30 30 30 
+                       |B|30 30 30 31 00 00 01 14 c0 00 00 0f 00 00 34 6d 
+                       |B|31 31 32 00 00 00 00 16 80 00 00 14 00 00 28 af 
+                       |B|00 00 f1 10 00 01 00 01 00 00 01 18 c0 00 00 11 
+                       |B|00 00 34 6d 01 02 03 04 05 00 00 00 00 00 01 19 
+                       |B|c0 00 00 1a 00 00 34 6d 39 39 39 30 30 30 30 30 
+                       |B|30 30 30 30 30 32 00 00 00 00 00 17 80 00 00 0e 
+                       |B|00 00 28 af 21 00 00 00 00 00 01 24 c0 00 00 1a 
+                       |B|00 00 34 6d 39 39 39 30 30 30 30 30 30 30 30 30 
+                       |B|30 32 00 00 00 00 01 25 c0 00 00 1a 00 00 34 6d 
+                       |B|39 39 39 30 30 30 30 30 30 30 30 30 30 32 00 00 
+                       |B|00 00 01 c8 40 00 00 14 00 00 01 b7 40 00 00 0c 
+                       |B|00 00 00 00 
+2026-12-22.15:09:50.297|B|Buffer received size [312]
+                       |B|01 00 01 38 40 00 01 10 00 00 00 04 00 00 03 e9 
+                       |B|00 00 07 d1 00 00 01 07 40 00 00 3f 6e 6f 64 65 
+                       |B|30 30 30 31 2e 6f 63 73 2e 65 78 61 6d 70 6c 65 
+                       |B|2e 63 6f 6d 3b 34 36 31 35 37 37 31 36 35 33 3b 
+                       |B|31 30 30 30 30 30 30 30 3b 32 39 33 36 37 35 35 
+                       |B|31 39 32 00 00 00 00 01 40 00 00 0d 55 53 45 52 
+                       |B|31 00 00 00 00 00 01 0c 40 00 00 0c 00 00 07 d1 
+                       |B|00 00 01 9f 40 00 00 0c 00 00 00 00 00 00 01 16 
+                       |B|40 00 00 0c e1 a5 b9 ac 00 00 00 37 40 00 00 0c 
+                       |B|ee d5 11 37 00 00 01 02 40 00 00 0c 00 00 00 04 
+                       |B|00 00 01 a0 40 00 00 0c 00 00 00 01 00 00 01 a2 
+                       |B|40 00 00 0c 00 00 00 01 00 00 01 c8 40 00 00 4c 
+                       |B|00 00 01 b7 40 00 00 0c 00 00 00 00 00 00 01 0c 
+                       |B|40 00 00 0c 00 00 07 d1 00 00 01 c0 40 00 00 0c 
+                       |B|00 00 01 68 00 00 01 b0 40 00 00 0c 00 00 27 07 
+                       |B|00 00 01 af 40 00 00 14 00 00 01 a4 40 00 00 0c 
+                       |B|00 00 01 68 00 00 01 08 40 00 00 1b 63 75 62 65 
+                       |B|2e 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 00 
+                       |B|00 00 01 28 40 00 00 16 65 78 2e 65 78 61 6d 70 
+                       |B|6c 65 2e 63 6f 6d 00 00 
+2026-12-22.15:09:50.297|M|Received [[CCR
+                       |M|[protocol-version] = [ 1]
+                       |M|[msg-length] = [ 312]
+                       |M|[flags] = [ 64]
+                       |M|[cmd-code] = [ 272]
+                       |M|[application-id] = [ 4]
+                       |M|[HbH-id] = [ 1001]
+                       |M|[EtE-id] = [ 2001]
+                       |M| [Session-Id
+                       |M| (avp-code = 263)(flags = 64)] = [
+                       |M| 6e 6f 64 65 30 30 30 31 2e 6f 63 73 2e 65 78 61 
+                       |M| 6d 70 6c 65 2e 63 6f 6d 3b 34 36 31 35 37 37 31 
+                       |M| 36 35 33 3b 31 30 30 30 30 30 30 30 3b 32 39 33 
+                       |M| 36 37 35 35 31 39 32 
+                       |M| ]
+                       |M| [User-Name
+                       |M| (avp-code = 1)(flags = 64)] = [
+                       |M| 55 53 45 52 31 
+                       |M| ]
+                       |M| [Result-Code
+                       |M| (avp-code = 268)(flags = 64)] = [2001]
+                       |M| [CC-Request-Number
+                       |M| (avp-code = 415)(flags = 64)] = [0]
+                       |M| [Origin-State-Id
+                       |M| (avp-code = 278)(flags = 64)] = [3785734572]
+                       |M| [Event-Timestamp
+                       |M| (avp-code = 55)(flags = 64)] = [4006940983]
+                       |M| [Auth-Application-Id
+                       |M| (avp-code = 258)(flags = 64)] = [4]
+                       |M| [CC-Request-Type
+                       |M| (avp-code = 416)(flags = 64)] = [1]
+                       |M| [CC-Session Failover
+                       |M| (avp-code = 418)(flags = 64)] = [1]
+                       |M| [Multiple-Services-Credit-Control
+                       |M| (avp-code = 456)(flags = 64)] = [
+                       |M| | [Service-Identifier
+                       |M| | (avp-code = 439)(flags = 64)] = [0]
+                       |M| | [Result-Code
+                       |M| | (avp-code = 268)(flags = 64)] = [2001]
+                       |M| | [Validity-Time
+                       |M| | (avp-code = 448)(flags = 64)] = [360]
+                       |M| | [Rating-Group
+                       |M| | (avp-code = 432)(flags = 64)] = [9991]
+                       |M| | [Granted-Service-Unit
+                       |M| | (avp-code = 431)(flags = 64)] = [
+                       |M| | | [CC-Time
+                       |M| | | (avp-code = 420)(flags = 64)] = [360]
+                       |M| | ]
+                       |M| ]
+                       |M| [Origin-Host
+                       |M| (avp-code = 264)(flags = 64)] = [
+                       |M| 63 75 62 65 2e 65 78 2e 65 78 61 6d 70 6c 65 2e 
+                       |M| 63 6f 6d 
+                       |M| ]
+                       |M| [Origin-Realm
+                       |M| (avp-code = 296)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M|]
+]
+2026-12-22.15:09:50.297|U|[DDRS_CCA_I_OK                                   ] 
+2026-12-22.15:09:50.297|U|[CCR-U node0001.ocs.example.com;4615771653;100000] 
+2026-12-22.15:09:50.297|U|[00;2936755192                                   ] 
+2026-12-22.15:09:50.297|M|Send [[CCR
+                       |M|[protocol-version] = [ 1]
+                       |M|[msg-length] = [ 0]
+                       |M|[flags] = [ 128]
+                       |M|[cmd-code] = [ 272]
+                       |M|[application-id] = [ 4]
+                       |M|[HbH-id] = [ 1002]
+                       |M|[EtE-id] = [ 2002]
+                       |M| [Session-Id
+                       |M| (avp-code = 263)(flags = 64)] = [
+                       |M| 6e 6f 64 65 30 30 30 31 2e 6f 63 73 2e 65 78 61 
+                       |M| 6d 70 6c 65 2e 63 6f 6d 3b 34 36 31 35 37 37 31 
+                       |M| 36 35 33 3b 31 30 30 30 30 30 30 30 3b 32 39 33 
+                       |M| 36 37 35 35 31 39 32 
+                       |M| ]
+                       |M| [Origin-Host
+                       |M| (avp-code = 264)(flags = 64)] = [
+                       |M| 73 65 61 67 75 6c 6c 2e 65 78 2e 65 78 61 6d 70 
+                       |M| 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Origin-Realm
+                       |M| (avp-code = 296)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Destination-Realm
+                       |M| (avp-code = 283)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Auth-Application-Id
+                       |M| (avp-code = 258)(flags = 64)] = [4]
+                       |M| [Service-Context-Id
+                       |M| (avp-code = 461)(flags = 64)] = [
+                       |M| 33 32 32 36 30 40 33 67 70 70 2e 6f 72 67 
+                       |M| ]
+                       |M| [CC-Request-Type
+                       |M| (avp-code = 416)(flags = 64)] = [2]
+                       |M| [CC-Request-Number
+                       |M| (avp-code = 415)(flags = 64)] = [1]
+                       |M| [Destination-Host
+                       |M| (avp-code = 293)(flags = 64)] = [
+                       |M| 31 39 38 2e 35 31 2e 31 30 30 2e 31 30 33 
+                       |M| ]
+                       |M| [User-Name
+                       |M| (avp-code = 1)(flags = 64)] = [
+                       |M| 55 53 45 52 31 
+                       |M| ]
+                       |M| [Origin-State-Id
+                       |M| (avp-code = 278)(flags = 64)] = [3785734572]
+                       |M| [Event-Timestamp
+                       |M| (avp-code = 55)(flags = 64)] = [4006941013]
+                       |M| [Subscription-Id
+                       |M| (avp-code = 443)(flags = 64)] = [
+                       |M| | [Subscription-Id-Type
+                       |M| | (avp-code = 450)(flags = 64)] = [0]
+                       |M| | [Subscription-Id-Data
+                       |M| | (avp-code = 444)(flags = 64)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 31 
+                       |M| | ]
+                       |M| ]
+                       |M| [Subscription-Id
+                       |M| (avp-code = 443)(flags = 64)] = [
+                       |M| | [Subscription-Id-Type
+                       |M| | (avp-code = 450)(flags = 64)] = [1]
+                       |M| | [Subscription-Id-Data
+                       |M| | (avp-code = 444)(flags = 64)] = [
+                       |M| | 30 30 31 30 31 30 30 30 30 30 30 30 30 30 31 
+                       |M| | ]
+                       |M| ]
+                       |M| [Service-Parameter-Info
+                       |M| (avp-code = 440)(flags = 64)] = [
+                       |M| | [Service-Parameter-Type
+                       |M| | (avp-code = 441)(flags = 64)] = [0]
+                       |M| | [Service-Parameter-Value
+                       |M| | (avp-code = 442)(flags = 64)] = [
+                       |M| | 31 37 33 35 
+                       |M| | ]
+                       |M| ]
+                       |M| [Multiple-Services-Indicator
+                       |M| (avp-code = 455)(flags = 64)] = [1]
+                       |M| [CS-Service-Info
+                       |M| (avp-code = 270)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | [Calling-Party-Number
+                       |M| | (avp-code = 275)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 31 
+                       |M| | ]
+                       |M| | [Called-Party-Number
+                       |M| | (avp-code = 276)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 31 31 32 
+                       |M| | ]
+                       |M| | [TGPP-User-Location-Info
+                       |M| | (avp-code = 22)(flags = 128)(Vendor-ID = 10415)] = [
+                       |M| | 00 00 f1 10 00 01 00 01 
+                       |M| | ]
+                       |M| | [Call-Reference-Number
+                       |M| | (avp-code = 280)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 01 02 03 04 05 
+                       |M| | ]
+                       |M| | [MSC-Address
+                       |M| | (avp-code = 281)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 30 30 32 
+                       |M| | ]
+                       |M| | [TGPP-MS-TimeZone
+                       |M| | (avp-code = 23)(flags = 128)(Vendor-ID = 10415)] = [
+                       |M| | 21 00 
+                       |M| | ]
+                       |M| | [Location-Number
+                       |M| | (avp-code = 292)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 30 30 32 
+                       |M| | ]
+                       |M| | [VLR-Number
+                       |M| | (avp-code = 293)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 30 30 32 
+                       |M| | ]
+                       |M| ]
+                       |M| [Multiple-Services-Credit-Control
+                       |M| (avp-code = 456)(flags = 64)] = [
+                       |M| | [Service-Identifier
+                       |M| | (avp-code = 439)(flags = 64)] = [0]
+                       |M| ]
+                       |M|]]
+2026-12-22.15:09:50.297|B|Buffer sent size [628]
+                       |B|01 00 02 74 80 00 01 10 00 00 00 04 00 00 03 ea 
+                       |B|00 00 07 d2 00 00 01 07 40 00 00 3f 6e 6f 64 65 
+                       |B|30 30 30 31 2e 6f 63 73 2e 65 78 61 6d 70 6c 65 
+                       |B|2e 63 6f 6d 3b 34 36 31 35 37 37 31 36 35 33 3b 
+                       |B|31 30 30 30 30 30 30 30 3b 32 39 33 36 37 35 35 
+                       |B|31 39 32 00 00 00 01 08 40 00 00 1e 73 65 61 67 
+                       |B|75 6c 6c 2e 65 78 2e 65 78 61 6d 70 6c 65 2e 63 
+                       |B|6f 6d 00 00 00 00 01 28 40 00 00 16 65 78 2e 65 
+                       |B|78 61 6d 70 6c 65 2e 63 6f 6d 00 00 00 00 01 1b 
+                       |B|40 00 00 16 65 78 2e 65 78 61 6d 70 6c 65 2e 63 
+                       |B|6f 6d 00 00 00 00 01 02 40 00 00 0c 00 00 00 04 
+                       |B|00 00 01 cd 40 00 00 16 33 32 32 36 30 40 33 67 
+                       |B|70 70 2e 6f 72 67 00 00 00 00 01 a0 40 00 00 0c 
+                       |B|00 00 00 02 00 00 01 9f 40 00 00 0c 00 00 00 01 
+                       |B|00 00 01 25 40 00 00 16 31 39 38 2e 35 31 2e 31 
+                       |B|30 30 2e 31 30 33 00 00 00 00 00 01 40 00 00 0d 
+                       |B|55 53 45 52 31 00 00 00 00 00 01 16 40 00 00 0c 
+                       |B|e1 a5 b9 ac 00 00 00 37 40 00 00 0c ee d5 11 55 
+                       |B|00 00 01 bb 40 00 00 28 00 00 01 c2 40 00 00 0c 
+                       |B|00 00 00 00 00 00 01 bc 40 00 00 14 39 39 39 30 
+                       |B|30 30 30 30 30 30 30 31 00 00 01 bb 40 00 00 2c 
+                       |B|00 00 01 c2 40 00 00 0c 00 00 00 01 00 00 01 bc 
+                       |B|40 00 00 17 30 30 31 30 31 30 30 30 30 30 30 30 
+                       |B|30 30 31 00 00 00 01 b8 40 00 00 20 00 00 01 b9 
+                       |B|40 00 00 0c 00 00 00 00 00 00 01 ba 40 00 00 0c 
+                       |B|31 37 33 35 00 00 01 c7 40 00 00 0c 00 00 00 01 
+                       |B|00 00 01 0e c0 00 00 c0 00 00 34 6d 00 00 01 13 
+                       |B|c0 00 00 18 00 00 34 6d 39 39 39 30 30 30 30 30 
+                       |B|30 30 30 31 00 00 01 14 c0 00 00 0f 00 00 34 6d 
+                       |B|31 31 32 00 00 00 00 16 80 00 00 14 00 00 28 af 
+                       |B|00 00 f1 10 00 01 00 01 00 00 01 18 c0 00 00 11 
+                       |B|00 00 34 6d 01 02 03 04 05 00 00 00 00 00 01 19 
+                       |B|c0 00 00 1a 00 00 34 6d 39 39 39 30 30 30 30 30 
+                       |B|30 30 30 30 30 32 00 00 00 00 00 17 80 00 00 0e 
+                       |B|00 00 28 af 21 00 00 00 00 00 01 24 c0 00 00 1a 
+                       |B|00 00 34 6d 39 39 39 30 30 30 30 30 30 30 30 30 
+                       |B|30 32 00 00 00 00 01 25 c0 00 00 1a 00 00 34 6d 
+                       |B|39 39 39 30 30 30 30 30 30 30 30 30 30 32 00 00 
+                       |B|00 00 01 c8 40 00 00 14 00 00 01 b7 40 00 00 0c 
+                       |B|00 00 00 00 
+2026-12-22.15:09:51.419|B|Buffer received size [312]
+                       |B|01 00 01 38 40 00 01 10 00 00 00 04 00 00 03 ea 
+                       |B|00 00 07 d2 00 00 01 07 40 00 00 3f 6e 6f 64 65 
+                       |B|30 30 30 31 2e 6f 63 73 2e 65 78 61 6d 70 6c 65 
+                       |B|2e 63 6f 6d 3b 34 36 31 35 37 37 31 36 35 33 3b 
+                       |B|31 30 30 30 30 30 30 30 3b 32 39 33 36 37 35 35 
+                       |B|31 39 32 00 00 00 00 01 40 00 00 0d 55 53 45 52 
+                       |B|31 00 00 00 00 00 01 0c 40 00 00 0c 00 00 07 d1 
+                       |B|00 00 01 9f 40 00 00 0c 00 00 00 01 00 00 01 16 
+                       |B|40 00 00 0c e1 a5 b9 ac 00 00 00 37 40 00 00 0c 
+                       |B|ee d5 11 55 00 00 01 02 40 00 00 0c 00 00 00 04 
+                       |B|00 00 01 a0 40 00 00 0c 00 00 00 02 00 00 01 a2 
+                       |B|40 00 00 0c 00 00 00 01 00 00 01 c8 40 00 00 4c 
+                       |B|00 00 01 b7 40 00 00 0c 00 00 00 00 00 00 01 0c 
+                       |B|40 00 00 0c 00 00 07 d1 00 00 01 c0 40 00 00 0c 
+                       |B|00 00 01 68 00 00 01 b0 40 00 00 0c 00 00 27 07 
+                       |B|00 00 01 af 40 00 00 14 00 00 01 a4 40 00 00 0c 
+                       |B|00 00 01 68 00 00 01 08 40 00 00 1b 63 75 62 65 
+                       |B|2e 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 00 
+                       |B|00 00 01 28 40 00 00 16 65 78 2e 65 78 61 6d 70 
+                       |B|6c 65 2e 63 6f 6d 00 00 
+2026-12-22.15:09:51.419|M|Received [[CCR
+                       |M|[protocol-version] = [ 1]
+                       |M|[msg-length] = [ 312]
+                       |M|[flags] = [ 64]
+                       |M|[cmd-code] = [ 272]
+                       |M|[application-id] = [ 4]
+                       |M|[HbH-id] = [ 1002]
+                       |M|[EtE-id] = [ 2002]
+                       |M| [Session-Id
+                       |M| (avp-code = 263)(flags = 64)] = [
+                       |M| 6e 6f 64 65 30 30 30 31 2e 6f 63 73 2e 65 78 61 
+                       |M| 6d 70 6c 65 2e 63 6f 6d 3b 34 36 31 35 37 37 31 
+                       |M| 36 35 33 3b 31 30 30 30 30 30 30 30 3b 32 39 33 
+                       |M| 36 37 35 35 31 39 32 
+                       |M| ]
+                       |M| [User-Name
+                       |M| (avp-code = 1)(flags = 64)] = [
+                       |M| 55 53 45 52 31 
+                       |M| ]
+                       |M| [Result-Code
+                       |M| (avp-code = 268)(flags = 64)] = [2001]
+                       |M| [CC-Request-Number
+                       |M| (avp-code = 415)(flags = 64)] = [1]
+                       |M| [Origin-State-Id
+                       |M| (avp-code = 278)(flags = 64)] = [3785734572]
+                       |M| [Event-Timestamp
+                       |M| (avp-code = 55)(flags = 64)] = [4006941013]
+                       |M| [Auth-Application-Id
+                       |M| (avp-code = 258)(flags = 64)] = [4]
+                       |M| [CC-Request-Type
+                       |M| (avp-code = 416)(flags = 64)] = [2]
+                       |M| [CC-Session Failover
+                       |M| (avp-code = 418)(flags = 64)] = [1]
+                       |M| [Multiple-Services-Credit-Control
+                       |M| (avp-code = 456)(flags = 64)] = [
+                       |M| | [Service-Identifier
+                       |M| | (avp-code = 439)(flags = 64)] = [0]
+                       |M| | [Result-Code
+                       |M| | (avp-code = 268)(flags = 64)] = [2001]
+                       |M| | [Validity-Time
+                       |M| | (avp-code = 448)(flags = 64)] = [360]
+                       |M| | [Rating-Group
+                       |M| | (avp-code = 432)(flags = 64)] = [9991]
+                       |M| | [Granted-Service-Unit
+                       |M| | (avp-code = 431)(flags = 64)] = [
+                       |M| | | [CC-Time
+                       |M| | | (avp-code = 420)(flags = 64)] = [360]
+                       |M| | ]
+                       |M| ]
+                       |M| [Origin-Host
+                       |M| (avp-code = 264)(flags = 64)] = [
+                       |M| 63 75 62 65 2e 65 78 2e 65 78 61 6d 70 6c 65 2e 
+                       |M| 63 6f 6d 
+                       |M| ]
+                       |M| [Origin-Realm
+                       |M| (avp-code = 296)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M|]
+]
+2026-12-22.15:09:51.419|U|[DDRS_CCA_U_OK                                   ] 
+2026-12-22.15:09:51.419|U|[CCR-T node0001.ocs.example.com;4615771653;100000] 
+2026-12-22.15:09:51.419|U|[00;2936755192                                   ] 
+2026-12-22.15:09:51.419|M|Send [[CCR
+                       |M|[protocol-version] = [ 1]
+                       |M|[msg-length] = [ 0]
+                       |M|[flags] = [ 128]
+                       |M|[cmd-code] = [ 272]
+                       |M|[application-id] = [ 4]
+                       |M|[HbH-id] = [ 1003]
+                       |M|[EtE-id] = [ 2003]
+                       |M| [Session-Id
+                       |M| (avp-code = 263)(flags = 64)] = [
+                       |M| 6e 6f 64 65 30 30 30 31 2e 6f 63 73 2e 65 78 61 
+                       |M| 6d 70 6c 65 2e 63 6f 6d 3b 34 36 31 35 37 37 31 
+                       |M| 36 35 33 3b 31 30 30 30 30 30 30 30 3b 32 39 33 
+                       |M| 36 37 35 35 31 39 32 
+                       |M| ]
+                       |M| [Origin-Host
+                       |M| (avp-code = 264)(flags = 64)] = [
+                       |M| 73 65 61 67 75 6c 6c 2e 65 78 2e 65 78 61 6d 70 
+                       |M| 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Origin-Realm
+                       |M| (avp-code = 296)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Destination-Realm
+                       |M| (avp-code = 283)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M| [Auth-Application-Id
+                       |M| (avp-code = 258)(flags = 64)] = [4]
+                       |M| [Service-Context-Id
+                       |M| (avp-code = 461)(flags = 64)] = [
+                       |M| 33 32 32 36 30 40 33 67 70 70 2e 6f 72 67 
+                       |M| ]
+                       |M| [CC-Request-Type
+                       |M| (avp-code = 416)(flags = 64)] = [3]
+                       |M| [CC-Request-Number
+                       |M| (avp-code = 415)(flags = 64)] = [2]
+                       |M| [Destination-Host
+                       |M| (avp-code = 293)(flags = 64)] = [
+                       |M| 31 39 38 2e 35 31 2e 31 30 30 2e 31 30 33 
+                       |M| ]
+                       |M| [User-Name
+                       |M| (avp-code = 1)(flags = 64)] = [
+                       |M| 55 53 45 52 31 
+                       |M| ]
+                       |M| [Origin-State-Id
+                       |M| (avp-code = 278)(flags = 64)] = [3785734572]
+                       |M| [Event-Timestamp
+                       |M| (avp-code = 55)(flags = 64)] = [4006941043]
+                       |M| [Subscription-Id
+                       |M| (avp-code = 443)(flags = 64)] = [
+                       |M| | [Subscription-Id-Type
+                       |M| | (avp-code = 450)(flags = 64)] = [0]
+                       |M| | [Subscription-Id-Data
+                       |M| | (avp-code = 444)(flags = 64)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 31 
+                       |M| | ]
+                       |M| ]
+                       |M| [Subscription-Id
+                       |M| (avp-code = 443)(flags = 64)] = [
+                       |M| | [Subscription-Id-Type
+                       |M| | (avp-code = 450)(flags = 64)] = [1]
+                       |M| | [Subscription-Id-Data
+                       |M| | (avp-code = 444)(flags = 64)] = [
+                       |M| | 30 30 31 30 31 30 30 30 30 30 30 30 30 30 31 
+                       |M| | ]
+                       |M| ]
+                       |M| [Service-Parameter-Info
+                       |M| (avp-code = 440)(flags = 64)] = [
+                       |M| | [Service-Parameter-Type
+                       |M| | (avp-code = 441)(flags = 64)] = [0]
+                       |M| | [Service-Parameter-Value
+                       |M| | (avp-code = 442)(flags = 64)] = [
+                       |M| | 31 37 33 35 
+                       |M| | ]
+                       |M| ]
+                       |M| [Multiple-Services-Indicator
+                       |M| (avp-code = 455)(flags = 64)] = [1]
+                       |M| [Termination-Cause
+                       |M| (avp-code = 295)(flags = 64)] = [1]
+                       |M| [CS-Service-Info
+                       |M| (avp-code = 270)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | [Calling-Party-Number
+                       |M| | (avp-code = 275)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 31 
+                       |M| | ]
+                       |M| | [Called-Party-Number
+                       |M| | (avp-code = 276)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 31 31 32 
+                       |M| | ]
+                       |M| | [TGPP-User-Location-Info
+                       |M| | (avp-code = 22)(flags = 128)(Vendor-ID = 10415)] = [
+                       |M| | 00 00 f1 10 00 01 00 01 
+                       |M| | ]
+                       |M| | [Call-Reference-Number
+                       |M| | (avp-code = 280)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 01 02 03 04 05 
+                       |M| | ]
+                       |M| | [MSC-Address
+                       |M| | (avp-code = 281)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 30 30 32 
+                       |M| | ]
+                       |M| | [TGPP-MS-TimeZone
+                       |M| | (avp-code = 23)(flags = 128)(Vendor-ID = 10415)] = [
+                       |M| | 21 00 
+                       |M| | ]
+                       |M| | [Location-Number
+                       |M| | (avp-code = 292)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 30 30 32 
+                       |M| | ]
+                       |M| | [VLR-Number
+                       |M| | (avp-code = 293)(flags = 192)(Vendor-ID = 13421)] = [
+                       |M| | 39 39 39 30 30 30 30 30 30 30 30 30 30 32 
+                       |M| | ]
+                       |M| | [CS-Cause-Code
+                       |M| | (avp-code = 298)(flags = 192)(Vendor-ID = 13421)] = [0]
+                       |M| ]
+                       |M| [Multiple-Services-Credit-Control
+                       |M| (avp-code = 456)(flags = 64)] = [
+                       |M| | [Service-Identifier
+                       |M| | (avp-code = 439)(flags = 64)] = [0]
+                       |M| | [Used-Service-Unit
+                       |M| | (avp-code = 446)(flags = 64)] = [
+                       |M| | | [CC-Time
+                       |M| | | (avp-code = 420)(flags = 64)] = [60]
+                       |M| | ]
+                       |M| | [Reporting-Reason
+                       |M| | (avp-code = 872)(flags = 192)(Vendor-ID = 10415)] = [2]
+                       |M| ]
+                       |M|]]
+2026-12-22.15:09:51.419|B|Buffer sent size [692]
+                       |B|01 00 02 b4 80 00 01 10 00 00 00 04 00 00 03 eb 
+                       |B|00 00 07 d3 00 00 01 07 40 00 00 3f 6e 6f 64 65 
+                       |B|30 30 30 31 2e 6f 63 73 2e 65 78 61 6d 70 6c 65 
+                       |B|2e 63 6f 6d 3b 34 36 31 35 37 37 31 36 35 33 3b 
+                       |B|31 30 30 30 30 30 30 30 3b 32 39 33 36 37 35 35 
+                       |B|31 39 32 00 00 00 01 08 40 00 00 1e 73 65 61 67 
+                       |B|75 6c 6c 2e 65 78 2e 65 78 61 6d 70 6c 65 2e 63 
+                       |B|6f 6d 00 00 00 00 01 28 40 00 00 16 65 78 2e 65 
+                       |B|78 61 6d 70 6c 65 2e 63 6f 6d 00 00 00 00 01 1b 
+                       |B|40 00 00 16 65 78 2e 65 78 61 6d 70 6c 65 2e 63 
+                       |B|6f 6d 00 00 00 00 01 02 40 00 00 0c 00 00 00 04 
+                       |B|00 00 01 cd 40 00 00 16 33 32 32 36 30 40 33 67 
+                       |B|70 70 2e 6f 72 67 00 00 00 00 01 a0 40 00 00 0c 
+                       |B|00 00 00 03 00 00 01 9f 40 00 00 0c 00 00 00 02 
+                       |B|00 00 01 25 40 00 00 16 31 39 38 2e 35 31 2e 31 
+                       |B|30 30 2e 31 30 33 00 00 00 00 00 01 40 00 00 0d 
+                       |B|55 53 45 52 31 00 00 00 00 00 01 16 40 00 00 0c 
+                       |B|e1 a5 b9 ac 00 00 00 37 40 00 00 0c ee d5 11 73 
+                       |B|00 00 01 bb 40 00 00 28 00 00 01 c2 40 00 00 0c 
+                       |B|00 00 00 00 00 00 01 bc 40 00 00 14 39 39 39 30 
+                       |B|30 30 30 30 30 30 30 31 00 00 01 bb 40 00 00 2c 
+                       |B|00 00 01 c2 40 00 00 0c 00 00 00 01 00 00 01 bc 
+                       |B|40 00 00 17 30 30 31 30 31 30 30 30 30 30 30 30 
+                       |B|30 30 31 00 00 00 01 b8 40 00 00 20 00 00 01 b9 
+                       |B|40 00 00 0c 00 00 00 00 00 00 01 ba 40 00 00 0c 
+                       |B|31 37 33 35 00 00 01 c7 40 00 00 0c 00 00 00 01 
+                       |B|00 00 01 27 40 00 00 0c 00 00 00 01 00 00 01 0e 
+                       |B|c0 00 00 d0 00 00 34 6d 00 00 01 13 c0 00 00 18 
+                       |B|00 00 34 6d 39 39 39 30 30 30 30 30 30 30 30 31 
+                       |B|00 00 01 14 c0 00 00 0f 00 00 34 6d 31 31 32 00 
+                       |B|00 00 00 16 80 00 00 14 00 00 28 af 00 00 f1 10 
+                       |B|00 01 00 01 00 00 01 18 c0 00 00 11 00 00 34 6d 
+                       |B|01 02 03 04 05 00 00 00 00 00 01 19 c0 00 00 1a 
+                       |B|00 00 34 6d 39 39 39 30 30 30 30 30 30 30 30 30 
+                       |B|30 32 00 00 00 00 00 17 80 00 00 0e 00 00 28 af 
+                       |B|21 00 00 00 00 00 01 24 c0 00 00 1a 00 00 34 6d 
+                       |B|39 39 39 30 30 30 30 30 30 30 30 30 30 32 00 00 
+                       |B|00 00 01 25 c0 00 00 1a 00 00 34 6d 39 39 39 30 
+                       |B|30 30 30 30 30 30 30 30 30 32 00 00 00 00 01 2a 
+                       |B|c0 00 00 10 00 00 34 6d 00 00 00 00 00 00 01 c8 
+                       |B|40 00 00 38 00 00 01 b7 40 00 00 0c 00 00 00 00 
+                       |B|00 00 01 be 40 00 00 14 00 00 01 a4 40 00 00 0c 
+                       |B|00 00 00 3c 00 00 03 68 c0 00 00 10 00 00 28 af 
+                       |B|00 00 00 02 
+2026-12-22.15:09:52.294|B|Buffer received size [292]
+                       |B|01 00 01 24 40 00 01 10 00 00 00 04 00 00 03 eb 
+                       |B|00 00 07 d3 00 00 01 07 40 00 00 3f 6e 6f 64 65 
+                       |B|30 30 30 31 2e 6f 63 73 2e 65 78 61 6d 70 6c 65 
+                       |B|2e 63 6f 6d 3b 34 36 31 35 37 37 31 36 35 33 3b 
+                       |B|31 30 30 30 30 30 30 30 3b 32 39 33 36 37 35 35 
+                       |B|31 39 32 00 00 00 00 01 40 00 00 0d 55 53 45 52 
+                       |B|31 00 00 00 00 00 01 0c 40 00 00 0c 00 00 07 d1 
+                       |B|00 00 01 27 40 00 00 0c 00 00 00 01 00 00 01 9f 
+                       |B|40 00 00 0c 00 00 00 02 00 00 01 16 40 00 00 0c 
+                       |B|e1 a5 b9 ac 00 00 00 37 40 00 00 0c ee d5 11 73 
+                       |B|00 00 01 02 40 00 00 0c 00 00 00 04 00 00 01 a0 
+                       |B|40 00 00 0c 00 00 00 03 00 00 01 a2 40 00 00 0c 
+                       |B|00 00 00 01 00 00 01 c8 40 00 00 2c 00 00 01 b7 
+                       |B|40 00 00 0c 00 00 00 00 00 00 01 0c 40 00 00 0c 
+                       |B|00 00 07 d1 00 00 01 b0 40 00 00 0c 00 00 27 07 
+                       |B|00 00 01 08 40 00 00 1b 63 75 62 65 2e 65 78 2e 
+                       |B|65 78 61 6d 70 6c 65 2e 63 6f 6d 00 00 00 01 28 
+                       |B|40 00 00 16 65 78 2e 65 78 61 6d 70 6c 65 2e 63 
+                       |B|6f 6d 00 00 
+2026-12-22.15:09:52.294|M|Received [[CCR
+                       |M|[protocol-version] = [ 1]
+                       |M|[msg-length] = [ 292]
+                       |M|[flags] = [ 64]
+                       |M|[cmd-code] = [ 272]
+                       |M|[application-id] = [ 4]
+                       |M|[HbH-id] = [ 1003]
+                       |M|[EtE-id] = [ 2003]
+                       |M| [Session-Id
+                       |M| (avp-code = 263)(flags = 64)] = [
+                       |M| 6e 6f 64 65 30 30 30 31 2e 6f 63 73 2e 65 78 61 
+                       |M| 6d 70 6c 65 2e 63 6f 6d 3b 34 36 31 35 37 37 31 
+                       |M| 36 35 33 3b 31 30 30 30 30 30 30 30 3b 32 39 33 
+                       |M| 36 37 35 35 31 39 32 
+                       |M| ]
+                       |M| [User-Name
+                       |M| (avp-code = 1)(flags = 64)] = [
+                       |M| 55 53 45 52 31 
+                       |M| ]
+                       |M| [Result-Code
+                       |M| (avp-code = 268)(flags = 64)] = [2001]
+                       |M| [Termination-Cause
+                       |M| (avp-code = 295)(flags = 64)] = [1]
+                       |M| [CC-Request-Number
+                       |M| (avp-code = 415)(flags = 64)] = [2]
+                       |M| [Origin-State-Id
+                       |M| (avp-code = 278)(flags = 64)] = [3785734572]
+                       |M| [Event-Timestamp
+                       |M| (avp-code = 55)(flags = 64)] = [4006941043]
+                       |M| [Auth-Application-Id
+                       |M| (avp-code = 258)(flags = 64)] = [4]
+                       |M| [CC-Request-Type
+                       |M| (avp-code = 416)(flags = 64)] = [3]
+                       |M| [CC-Session Failover
+                       |M| (avp-code = 418)(flags = 64)] = [1]
+                       |M| [Multiple-Services-Credit-Control
+                       |M| (avp-code = 456)(flags = 64)] = [
+                       |M| | [Service-Identifier
+                       |M| | (avp-code = 439)(flags = 64)] = [0]
+                       |M| | [Result-Code
+                       |M| | (avp-code = 268)(flags = 64)] = [2001]
+                       |M| | [Rating-Group
+                       |M| | (avp-code = 432)(flags = 64)] = [9991]
+                       |M| ]
+                       |M| [Origin-Host
+                       |M| (avp-code = 264)(flags = 64)] = [
+                       |M| 63 75 62 65 2e 65 78 2e 65 78 61 6d 70 6c 65 2e 
+                       |M| 63 6f 6d 
+                       |M| ]
+                       |M| [Origin-Realm
+                       |M| (avp-code = 296)(flags = 64)] = [
+                       |M| 65 78 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 
+                       |M| ]
+                       |M|]
+]
+2026-12-22.15:09:52.294|U|[DDRS_LTE_SESSION_COMPLETE node0001.ocs.example.c] 
+2026-12-22.15:09:52.294|U|[om;4615771653;10000000;2936755192               ] 
+2026-12-22.15:09:52.294|V|Scenario Traffic passed call-id  [ 6e 6f 64 65 30 30 30 31 2e 6f 63 73 2e 65 78 61 6d 70 6c 65 2e 63 6f 6d 3b 34 36 31 35 37 37 31 36 35 33 3b 31 30 30 30 30 30 30 30 3b 32 39 33 36 37 35 35 31 39 32 ]
+2026-12-22.15:09:52.835|A|STOP  log
