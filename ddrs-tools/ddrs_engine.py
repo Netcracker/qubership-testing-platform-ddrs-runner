@@ -436,7 +436,7 @@ def broken_run(run, results, secrets, message):
     allure = ddrs_allure.AllureResult(results, run, secrets)
     allure.finish_step(0, "broken", message)
     allure.finish("broken", message)
-    print(f"BROKEN {run.label}: {allure.redact(message)}", file=sys.stderr)
+    print(f"BROKEN {allure.redact(run.label)}: {allure.redact(message)}", file=sys.stderr)
     return "broken"
 
 
@@ -447,12 +447,16 @@ def exit_code(statuses):
 
 
 def run(results_dir=None):
-    work = Path(os.environ["TMP_DIR"])
-    results = Path(results_dir or os.environ.get("ALLURE_RESULTS_DIR") or work / "allure-results")
-    results.mkdir(parents=True, exist_ok=True)
-    environment_file = work / ddrs_environment.ENVIRONMENT_FILE
+    results = None
     secrets = []
     try:
+        work_text = os.environ.get("TMP_DIR") or ""
+        if not work_text:
+            raise ValueError("TMP_DIR is not set; set it to the runner work directory")
+        work = Path(work_text)
+        results = Path(results_dir or os.environ.get("ALLURE_RESULTS_DIR") or work / "allure-results")
+        results.mkdir(parents=True, exist_ok=True)
+        environment_file = work / ddrs_environment.ENVIRONMENT_FILE
         runs = ddrs_contract.resolve_runs(
             Path(os.environ.get("PROJECT_DIR") or work),
             ddrs_contract.parse_selection(os.environ.get("TEST_PARAMS", "")),
@@ -465,6 +469,8 @@ def run(results_dir=None):
         secrets = ddrs_environment.secrets(document) if document is not None else []
     except Exception as error:
         message = str(error) or type(error).__name__
+        if results is None:
+            results = Path(results_dir or os.environ.get("ALLURE_RESULTS_DIR") or "allure-results")
         ddrs_allure.broken_result(results, message, secrets)
         print(f"BROKEN: {message}", file=sys.stderr)
         return 2
@@ -486,7 +492,7 @@ def run(results_dir=None):
             )
         else:
             statuses.append(execute_run(scenario, peer, environment_file, results, secrets, seagull_timeout))
-    ddrs_allure.write_metadata(results, links)
+    ddrs_allure.write_metadata(results, links, secrets)
     if not list(results.glob("*-result.json")):
         ddrs_allure.broken_result(results, "No Allure results were produced", secrets)
         return 2

@@ -70,10 +70,17 @@ class AllureResult:
         if case is not None:
             name = f"{run.folder} / {case['name']}"
             stem = case["id"]
+        # The test repository supplies name, id and folder (workbook row name, scenario file name),
+        # so a secret can reach them. They are redacted on the way in: the final pass over the
+        # serialized JSON in finish() cannot match a secret that json escaping has transformed.
+        folder = self.redact(run.folder)
+        stem = self.redact(stem)
+        name = self.redact(name)
+        step_labels = [self.redact(name) for name in (step_names or STEP_NAMES)]
         self.result = {
             "uuid": str(uuid.uuid4()),
             "name": name,
-            "fullName": f"ddrs.{run.folder.replace('/', '.')}.{stem}",
+            "fullName": f"ddrs.{folder.replace('/', '.')}.{stem}",
             "testCaseId": _sha(name),
             "historyId": _sha(name + ":" + environment),
             "start": now(),
@@ -85,20 +92,19 @@ class AllureResult:
                 {"name": label, "value": value}
                 for label, value in [
                     ("parentSuite", "DDRS"),
-                    ("suite", run.folder),
+                    ("suite", folder),
                     ("subSuite", stem),
                     ("framework", "seagull"),
                     ("language", "python"),
                     ("severity", "critical"),
                     ("host", socket.gethostname()),
                     ("thread", str(os.getpid())),
-                    ("tag", run.folder),
+                    ("tag", folder),
                 ]
                 if case is None or label != "subSuite"
             ],  # script cases sit directly under the folder suite
             "steps": [
-                {"name": name, "status": "skipped", "stage": "pending", "attachments": []}
-                for name in (step_names or STEP_NAMES)
+                {"name": name, "status": "skipped", "stage": "pending", "attachments": []} for name in step_labels
             ],
         }
 
@@ -151,7 +157,9 @@ class AllureResult:
             if step["stage"] == "pending":
                 step.update(stage="finished", status="skipped", start=now(), stop=now())
         path = self.directory / f"{self.result['uuid']}-result.json"
-        path.write_text(self.redact(json.dumps(self.result, indent=2)), encoding="utf-8")
+        # The final pass over the serialized JSON is a safety net: ensure_ascii=False keeps non-ASCII
+        # text literal, so a secret that slipped through is still recognizable in the serialized form.
+        path.write_text(self.redact(json.dumps(self.result, indent=2, ensure_ascii=False)), encoding="utf-8")
         return path
 
 
@@ -168,12 +176,13 @@ CONNECTION_ENV_KEYS = (
 VERSION_ENV_KEYS = ("DDRS_Runner_Version", "DDRS_Pyz_Version")
 
 
-def write_metadata(directory, extra=None):
+def write_metadata(directory, extra=None, secrets=()):
     """Environment and executor files, written once per run for the whole report.
 
     Order in Allure Environment: Report_* links (top), connection hosts, other extras / run meta,
     versions (bottom).
     extra: more Environment rows (for example report links to published files, runner versions).
+    secrets: redacted from every Environment value; without them the values are written as they are.
     """
     directory = Path(directory)
     extra = dict(extra or {})
@@ -190,9 +199,9 @@ def write_metadata(directory, extra=None):
         ATP_Application_Version=os.environ.get("ATP_APPLICATION_VERSION", ""),
     )
     environment.update(versions)
+    values = {key: redact_text(value, secrets) for key, value in environment.items()}
     (directory / "environment.properties").write_text(
-        "\n".join(f"{key}={value.replace(chr(10), ' ').replace(chr(13), ' ')}" for key, value in environment.items())
-        + "\n",
+        "\n".join(f"{key}={value.replace(chr(10), ' ').replace(chr(13), ' ')}" for key, value in values.items()) + "\n",
         encoding="utf-8",
     )
     executor = {

@@ -160,7 +160,7 @@ def command_run(args):
                 )
             except Exception as error:
                 statuses.append(ddrs_engine.broken_run(run, results, secrets, str(error) or type(error).__name__))
-    ddrs_allure.write_metadata(results, links)
+    ddrs_allure.write_metadata(results, links, secrets)
     if not list(results.glob("*-result.json")):
         ddrs_allure.broken_result(results, "No Allure results were produced", secrets)
         return 2

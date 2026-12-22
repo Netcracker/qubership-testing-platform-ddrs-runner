@@ -162,6 +162,47 @@ class AllureAttachmentModeTest(unittest.TestCase):
             self.assertTrue(ddrs_allure.debug_mode())
 
 
+class AllureRedactionTest(unittest.TestCase):
+    """Fields taken from the test repository are redacted on the way into the result."""
+
+    SECRET = "topsecret42"
+
+    def write_result(self, secret, case=None, step_names=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = SimpleNamespace(scenario=Path("row.xml.tpl"), label=f"row {secret}", folder=secret)
+            allure = ddrs_allure.AllureResult(Path(tmp) / "results", run, (secret,), step_names=step_names, case=case)
+            allure.add_parameter("PASSWORD", secret)
+            allure.finish("failed", f"login failed for {secret}")
+            return next((Path(tmp) / "results").glob("*-result.json")).read_text(encoding="utf-8")
+
+    def test_workbook_derived_fields_are_redacted_on_the_way_in(self):
+        case = {"id": "row-1", "name": f"call {self.SECRET}"}
+        text = self.write_result(self.SECRET, case=case, step_names=[f"Step 1: run {self.SECRET}"])
+        self.assertNotIn(self.SECRET, text)
+        self.assertIn("[REDACTED]", text)
+
+    def test_non_ascii_secret_does_not_survive_serialization(self):
+        # The escaped form is the shape the final pass over the JSON used to miss.
+        secret = "пароль123"
+        case = {"id": "row-1", "name": f"вызов {secret}"}
+        text = self.write_result(secret, case=case)
+        self.assertNotIn(secret, text)
+        self.assertNotIn("\\u043f", text)
+        self.assertIn("[REDACTED]", text)
+
+    def test_write_metadata_redacts_environment_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ddrs_allure.write_metadata(
+                tmp,
+                {"Storage_Password": self.SECRET, "Report_host": f"cube.{self.SECRET}.org"},
+                secrets=(self.SECRET,),
+            )
+            lines = (Path(tmp) / "environment.properties").read_text(encoding="utf-8")
+        self.assertIn("Storage_Password=[REDACTED]", lines)
+        # the token rule keeps a secret glued to a path or domain readable, by design
+        self.assertIn(f"Report_host=cube.{self.SECRET}.org", lines)
+
+
 class EngineTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -221,6 +262,15 @@ class EngineTests(unittest.TestCase):
     def results_by_status(self):
         files = list(self.results.glob("*-result.json"))
         return sorted(json.loads(path.read_text())["status"] for path in files), files
+
+    def test_missing_tmp_dir_is_a_broken_setup(self):
+        os.environ.pop("TMP_DIR")
+        code = engine.run()
+        statuses, files = self.results_by_status()
+        self.assertEqual(code, 2)
+        self.assertEqual(statuses, ["broken"])
+        result = json.loads(files[0].read_text())
+        self.assertIn("TMP_DIR is not set", result["statusDetails"]["message"])
 
     def test_two_scopes_share_one_report_and_one_process_each(self):
         self.scope("lte-smoke")
