@@ -1,0 +1,139 @@
+---
+# Runs the unittest suite, verifies the committed dist/ddrs.pyz against the current sources, and
+# smoke-runs the runner image. The published image is built by the docker workflows; this workflow
+# is the only CI that runs the tests or executes the image.
+name: Test and Verify Runner
+run-name: "Ref: ${{ github.ref_name }}. On ${{ github.event_name }}"
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - "ddrs-tools/**"
+      - "ddrs-scripts/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "Dockerfile"
+      - "entrypoint.sh"
+      - "ddrs-test-runner.sh"
+      - "seagull_launch.py"
+      - "seagull.sh"
+      - "dist/ddrs.pyz"
+      - "scripts"
+      - ".github/workflows/runner-ci.yaml"
+  pull_request:
+    branches:
+      - '**'
+    paths:
+      - "ddrs-tools/**"
+      - "ddrs-scripts/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "Dockerfile"
+      - "entrypoint.sh"
+      - "ddrs-test-runner.sh"
+      - "seagull_launch.py"
+      - "seagull.sh"
+      - "dist/ddrs.pyz"
+      - "scripts"
+      - ".github/workflows/runner-ci.yaml"
+  workflow_dispatch: null
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Unit tests and pyz digest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the pinned dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run the unittest suite
+        run: python -m unittest discover -s tests -v
+
+      # build_pyz.py refuses a vendored version that differs from requirements.txt, and ddrs_build.json
+      # carries a content digest of the sources; comparing it with the committed archive catches a
+      # dist/ddrs.pyz that no longer matches ddrs-tools/.
+      - name: Verify dist/ddrs.pyz against the sources
+        run: |
+          python ddrs-scripts/build_pyz.py --out "$RUNNER_TEMP/ddrs-check.pyz"
+          python - <<'EOF'
+          import json, os, zipfile
+
+          def record(path):
+              with zipfile.ZipFile(path) as archive:
+                  return json.loads(archive.read("ddrs_build.json"))
+
+          built = record(os.path.join(os.environ["RUNNER_TEMP"], "ddrs-check.pyz"))
+          committed = record("dist/ddrs.pyz")
+          if built["sources_sha256"] != committed["sources_sha256"]:
+              print("dist/ddrs.pyz is stale: rebuild it with ddrs-scripts/build-pyz.sh and commit the result")
+              raise SystemExit(1)
+          print(
+              "dist/ddrs.pyz matches the sources: version"
+              f" {committed['version']}, sources_sha256 {committed['sources_sha256'][:12]}"
+          )
+          EOF
+
+  runner-image-smoke:
+    name: Runner image smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Build the runner image
+        run: docker build --tag ddrs-runner:local .
+
+      - name: "Smoke: the bundled tools answer"
+        run: |
+          docker run --rm --entrypoint /bin/bash ddrs-runner:local -c '
+            test -x /opt/seagull/bin/seagull &&
+            test -x /usr/local/bin/s5cmd &&
+            test -x /opt/ddrs-runner/entrypoint.sh &&
+            python /opt/ddrs-runner/ddrs-tools/ddrs_cli.py --version
+          '
+
+      # clone_repository() rejects a run without ATP_TESTS_GIT_TOKEN in its pre-flight checks, before
+      # any network access, so this smoke is deterministic: the entrypoint starts, the shared scripts
+      # source, and the clone pre-flight reports the missing token. The container exits 0 on purpose
+      # (finalize_once must exit 0 for Kubernetes), so the assertions read the log, not the exit code.
+      - name: "Smoke: the entrypoint fails fast without a test repository"
+        run: |
+          set +e
+          timeout 90 docker run --rm ddrs-runner:local > entrypoint-smoke.log 2>&1
+          status=$?
+          cat entrypoint-smoke.log
+          set -e
+          if [ "$status" -eq 124 ]; then
+            echo "The entrypoint must fail fast, not hang"
+            exit 1
+          fi
+          grep -F "Starting test job entrypoint script" entrypoint-smoke.log
+          grep -F "ERROR: ATP_TESTS_GIT_TOKEN is not set (required to clone repository)" entrypoint-smoke.log
+          grep -F "FATAL: Repository clone failed" entrypoint-smoke.log
