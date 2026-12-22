@@ -101,8 +101,17 @@ checked. A shared `params.py` can read sibling files with `ctx.read()`, which se
 
 ```json
 {"execution_list":[{"type":"scope","name":"lte-smoke"}]}
+```
+
+```json
 {"execution_list":[{"type":"scope","name":"lte-smoke,4g-regression"}]}
+```
+
+```json
 {"execution_list":[{"type":"test","name":"lte-smoke/scenario.xml.tpl,4g-regression/full-scope.xml.tpl"}]}
+```
+
+```json
 {"execution_list":[{"type":"scope","name":"all"}]}
 ```
 
