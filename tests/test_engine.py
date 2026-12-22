@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ddrs-tools"))
 import ddrs_allure  # noqa: E402
 import ddrs_engine as engine  # noqa: E402
 import ddrs_environment  # noqa: E402
+import ddrs_hook  # noqa: E402
 import ddrs_render  # noqa: E402
 
 PASSWORD = "s3cret-pass"
@@ -445,6 +446,28 @@ class EngineTests(unittest.TestCase):
         self.assertIn('sub="555666777"', seen["scenario"])
 
 
+class HookReadObjectTest(unittest.TestCase):
+    def test_invalid_json_is_reported_with_the_file_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "parameters.json"
+            path.write_text("{not json", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "parameters.json is not valid JSON"):
+                ddrs_hook._read_object(path)
+
+
+class EnvironmentConnectionTest(unittest.TestCase):
+    def connection(self, systems):
+        return ddrs_environment.connection({"systems": systems}, "ddrs", "DIAMETER")
+
+    def test_single_entry_that_is_not_an_object_is_reported_as_one(self):
+        with self.assertRaisesRegex(ValueError, "must be a JSON object"):
+            self.connection([{"ddrs": "tcp://host"}])
+
+    def test_several_systems_are_reported_as_several(self):
+        with self.assertRaisesRegex(ValueError, "Found several environment systems"):
+            self.connection([{"ddrs": "a"}, {"ddrs": "b"}])
+
+
 class RenderTests(unittest.TestCase):
     def test_values_with_template_or_shell_syntax_are_rejected(self):
         for bad in ("$(counter)", "a@@B@@", "line\nbreak"):
@@ -464,8 +487,6 @@ class RenderTests(unittest.TestCase):
 
 class HookContextTests(unittest.TestCase):
     def test_read_rejects_traversal(self):
-        import ddrs_hook
-
         with tempfile.TemporaryDirectory() as folder:
             context = ddrs_hook.Context(folder, ENV_DOC)
             with self.assertRaises(ValueError):

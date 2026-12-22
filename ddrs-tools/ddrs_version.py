@@ -14,9 +14,9 @@
 
 """Version of the DDRS runner code, and the version recorded in a ddrs.pyz build.
 
-VERSION is bumped with the runner. scripts/build_pyz.py reads it from this file and writes it into
-ddrs_build.json inside the archive. The Allure Environment block gets both values, and a warning is
-printed when the test repository's tools/ddrs/ddrs.pyz was built from another version.
+VERSION is bumped with the runner. ddrs-scripts/build_pyz.py reads it from this file and writes it
+into ddrs_build.json inside the archive. The Allure Environment block gets both values, and a warning
+is printed when the test repository's tools/ddrs/ddrs.pyz was built from another version.
 """
 
 import json
