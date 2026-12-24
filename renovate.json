@@ -25,6 +25,16 @@
       "enabled": false
     },
     {
+      "description": "Do not bump the ubuntu runner image; bumping could break python scripts compiling/execution (they stay on Python 3.9)",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "ubuntu"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Pin GitHub Actions digests without release age delay and automerge immediately",
       "matchManagers": [
         "github-actions"
