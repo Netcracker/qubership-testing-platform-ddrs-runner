@@ -119,7 +119,7 @@ jobs:
           submodules: recursive
 
       - name: Build and Publish Docker Image
-        uses: netcracker/qubership-workflow-hub/actions/docker-action@2ce06b6025299e677e945f75bd627b13e6b82e49 # v3.2.0
+        uses: netcracker/qubership-workflow-hub/actions/docker-action@4db2f6be38c74391f8206c813febc187f2b7afeb # v3.3.0
         with:
           ref: ${{ github.ref }}
           component: ${{ toJson(matrix.component) }}
@@ -132,7 +132,7 @@ jobs:
   github-release:
     needs: [docker-build]
     if: ${{ needs.docker-build.result == 'success' }}
-    uses: netcracker/qubership-workflow-hub/.github/workflows/release-drafter.yml@2ce06b6025299e677e945f75bd627b13e6b82e49 # v3.2.0
+    uses: netcracker/qubership-workflow-hub/.github/workflows/release-drafter.yml@4db2f6be38c74391f8206c813febc187f2b7afeb # v3.3.0
     with:
       version: ${{ needs.docker-build.outputs.tags }}
       publish: true
